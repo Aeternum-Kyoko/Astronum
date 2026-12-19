@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/currentUser";
 import { z } from "zod";
+import { astrologySettingsSchema } from "@/lib/astrology/settings";
 import { RELATIONS } from "@/lib/relations";
 
 export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/charts/[id]">) {
@@ -15,7 +16,7 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext<"/api/charts/[
   return NextResponse.json({ ok: true });
 }
 
-const patchSchema = z.object({ relation: z.enum(RELATIONS).optional(), isDefault: z.literal(true).optional() });
+const patchSchema = z.object({ relation: z.enum(RELATIONS).optional(), isDefault: z.literal(true).optional(), settings: astrologySettingsSchema.optional() });
 
 /** Change a saved chart's relation, or make it the default profile. */
 export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/charts/[id]">) {
@@ -26,9 +27,10 @@ export async function PATCH(req: NextRequest, ctx: RouteContext<"/api/charts/[id
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const chart = await prisma.savedChart.findFirst({ where: { id, userId: user.id }, select: { id: true } });
   if (!chart) return NextResponse.json({ error: "Chart not found." }, { status: 404 });
+  const { relation, isDefault, settings } = parsed.data;
   await prisma.$transaction([
     ...(parsed.data.isDefault ? [prisma.savedChart.updateMany({ where: { userId: user.id }, data: { isDefault: false } })] : []),
-    prisma.savedChart.update({ where: { id }, data: { ...(parsed.data.relation ? { relation: parsed.data.relation } : {}), ...(parsed.data.isDefault ? { isDefault: true } : {}) } }),
+    prisma.savedChart.update({ where: { id, userId: user.id }, data: { ...(relation && { relation }), ...(isDefault && { isDefault }), ...(settings && { astrologySettings: JSON.stringify(settings) }) } }),
   ]);
   return NextResponse.json({ ok: true });
 }

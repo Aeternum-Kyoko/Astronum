@@ -105,7 +105,7 @@ export function interpretDashas(chart: KundaliChart, timeline: LifeTimeline, now
   const ruledBy = (pl: PlanetName) => chart.houseLords.filter((h) => h.lord === pl).map((h) => h.house);
   const yogas = analyzeYogas(chart, now);
   const d9 = chart.divisionalCharts.D9;
-  const sade = saturnCycles(moon.signIndex, new Date(birth), new Date(birth + 100 * YEAR_MS)).filter((c) => c.kind === "Sade Sati");
+  const sade = saturnCycles(moon.signIndex, new Date(birth), new Date(birth + 100 * YEAR_MS), chart.ayanamsaId).filter((c) => c.kind === "Sade Sati");
   const age = (d: Date) => (d.getTime() - birth) / YEAR_MS;
 
   /** Houses a planet links to by sitting, ruling or aspecting (nodes also act for their sign lord). */

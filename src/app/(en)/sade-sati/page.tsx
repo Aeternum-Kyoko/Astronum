@@ -5,7 +5,7 @@ import ToolShell, { birthFromParams } from "@/components/views/ToolShell";
 import { calculateKundali } from "@/lib/astrology/kundali";
 import { saturnCycles } from "@/lib/astrology/transits";
 import { SIGNS } from "@/lib/astrology/constants";
-import { toBirthQuery } from "@/lib/birthParams";
+import OpenChart from "@/components/OpenChart";
 
 export const metadata: Metadata = {
   title: "Sade Sati Calculator — Your Shani Sade Sati & Dhaiya Dates",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const fmt = (d: Date) => DateTime.fromJSDate(d).toFormat("LLL yyyy");
 
 export default async function SadeSatiPage({ searchParams }: PageProps<"/sade-sati">) {
-  const birth = birthFromParams(await searchParams);
+  const birth = await birthFromParams(await searchParams);
   let body: React.ReactNode = null;
 
   if (birth) {
@@ -44,9 +44,9 @@ export default async function SadeSatiPage({ searchParams }: PageProps<"/sade-sa
             Sade Sati is Saturn&rsquo;s 7½-year passage through the sign before your Moon ({SIGNS[(moon.signIndex + 11) % 12]}), your Moon sign and the sign after it ({SIGNS[(moon.signIndex + 1) % 12]}).
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href={`/kundali?${toBirthQuery(birth)}&tab=remedies`} className="rounded-full bg-gold px-5 py-2 text-sm font-semibold text-on-gold hover:bg-gold-bright">
+            <OpenChart input={birth} tab="remedies" className="rounded-full bg-gold px-5 py-2 text-sm font-semibold text-on-gold hover:bg-gold-bright">
               Remedies for your chart
-            </Link>
+            </OpenChart>
             <Link href="/consultation" className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-cream hover:border-gold hover:text-gold-bright">
               Talk to an astrologer
             </Link>

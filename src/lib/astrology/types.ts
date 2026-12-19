@@ -112,6 +112,7 @@ export interface KundaliChart {
   divisionalCharts: Record<VargaKey, DivisionalChart>;
   houseLords: HouseLordPlacement[];
   ayanamsa: number;
+  ayanamsaId?: import("./ayanamsa").Ayanamsa;
   /** 12 Mahadashas; each carries its 9 Antardashas in `subPeriods`, each of those its 9 Pratyantardashas in its own `subPeriods`. */
   dashas: DashaPeriod[];
   currentDasha: DashaPeriod | null;

@@ -56,7 +56,7 @@ export interface ArudhaPada {
 
 export interface JaiminiTables {
   padas: ArudhaPada[];
-  upapada: { sign: string; secondFrom: string; lordOfSecond: PlanetName; planets: PlanetName[]; note: string };
+  upapada: { sign: string; secondFrom: string; secondPlanets:PlanetName[]; lordOfSecond: PlanetName; planets: PlanetName[]; note: string };
   karakamsha: { atmakaraka: PlanetName; sign: string; meaning: string; planetsInD9: PlanetName[]; houseFromLagna: number };
 }
 
@@ -82,6 +82,7 @@ export function jaiminiTables(chart: KundaliChart): JaiminiTables {
   const upapada = {
     sign: ul.sign,
     secondFrom: SIGNS[second],
+    secondPlanets,
     lordOfSecond: secondLord,
     planets: ul.planets,
     note: `The 2nd from the Upapada (${SIGNS[second]}) shows how the marriage is sustained; ${malefic.length ? `${malefic.join(" and ")} there can strain it` : secondPlanets.length ? `${secondPlanets.join(" and ")} there support it` : `its lord ${secondLord} carries the result`}.`,

@@ -12,16 +12,13 @@ export const metadata: Metadata = {
 export default function PalmistryPage() {
   return (
     <section className="relative">
-      <div className="relative mx-auto max-w-5xl px-5 py-14 md:py-20">
+      <div className="relative mx-auto max-w-6xl px-4 pt-7 pb-28 md:pt-10">
         <header className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold text-gold-bright">Palmistry · Hasta Samudrika Shastra</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-cream md:text-5xl">Read your palm, live</h1>
-          <p className="mt-4 text-base leading-relaxed text-muted">
-            Hold your open palm to the camera. Your lines are traced as you move and steadied over many frames; once the
-            picture is sharp and evenly lit it captures by itself and reads your lines, mounts, hand shape and fingers.
-          </p>
+          <p className="mt-3 text-base leading-relaxed text-muted">Explore four major lines, palm mounts and finger proportions. Your photo stays on this device.</p>
         </header>
-        <div className="mt-10">
+        <div className="mt-6">
           <PalmReader />
         </div>
         <section className="card-edge mt-10 rounded-2xl p-6 text-sm leading-relaxed text-muted">

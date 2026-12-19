@@ -6,16 +6,17 @@ export function useCalculation<T>(url: string, body: unknown, active = true) {
   const key = JSON.stringify([url, body]);
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{
+    key: string;
     data: T | null;
     loading: boolean;
     error: string | null;
-  }>({ data: null, loading: true, error: null });
+  }>({ key, data: null, loading: true, error: null });
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
     let live = true;
     async function run() {
-      setState((s) => ({ ...s, loading: true, error: null }));
+      setState({ key, data: null, loading: true, error: null });
       try {
         const hit = cache.get(key);
         let data: unknown;
@@ -37,10 +38,12 @@ export function useCalculation<T>(url: string, body: unknown, active = true) {
           cache.set(key, { data, at: Date.now() });
           if (cache.size > 24) cache.delete(cache.keys().next().value!);
         }
-        if (live) setState({ data: data as T, loading: false, error: null });
+        if (live)
+          setState({ key, data: data as T, loading: false, error: null });
       } catch (error) {
         if (live)
           setState({
+            key,
             data: null,
             loading: false,
             error:
@@ -57,7 +60,9 @@ export function useCalculation<T>(url: string, body: unknown, active = true) {
     };
   }, [key, active, revision]);
   return {
-    ...state,
+    ...(state.key === key
+      ? state
+      : { data: null, loading: active, error: null }),
     retry: () => {
       cache.delete(key);
       setRevision((v) => v + 1);

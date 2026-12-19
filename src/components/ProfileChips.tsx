@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { BirthParams } from "@/lib/birthParams";
 
 export interface SavedProfile extends BirthParams {
+  settings?: import("./OpenChart").ChartPreferences;
   id: string;
   relation: string;
   isDefault: boolean;
@@ -34,7 +35,7 @@ export default function ProfileChips({ onPick, label = "Use a saved profile" }: 
               onClick={() => onPick(p)}
               className={`rounded-full border px-4 py-2 text-sm font-semibold ${p.isDefault ? "border-gold bg-gold text-on-gold" : "border-border text-cream hover:border-gold"}`}
             >
-              {p.name} <span className={`text-xs font-normal ${p.isDefault ? "" : "text-muted"}`}>· {p.relation}</span>
+              {p.name} <span className={`text-xs font-normal ${p.isDefault ? "" : "text-muted"}`}>· {p.date} · {p.time} · {p.place} · {p.settings?.ayanamsa}</span>
             </button>
           </li>
         ))}

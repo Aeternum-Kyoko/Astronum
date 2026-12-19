@@ -59,8 +59,8 @@ export function buildCoreReport(chart: KundaliChart, now = new Date(), locale: L
       return { ...area, title: TOPICS[topic].title[locale === "hi" ? 1 : 0], summary: synthesis.conclusion, synthesis };
     }),
     dashas: dashaReadings(chart, locale),
-    transits: currentTransits(moon.signIndex, chart.ascendant.signIndex, now),
-    saturnCycles: saturnCycles(moon.signIndex, birth, lifespanEnd),
+    transits: currentTransits(moon.signIndex, chart.ascendant.signIndex, now, chart.ayanamsaId),
+    saturnCycles: saturnCycles(moon.signIndex, birth, lifespanEnd, chart.ayanamsaId),
     generatedAt: now,
   };
 }
@@ -82,10 +82,10 @@ export function buildSections(chart: KundaliChart, sections: readonly HeavySecti
   if (want.has("yogini")) out.yogini = yoginiDasha(moon.siderealLongitude, birth, 100);
   if (want.has("chara")) {
     const karakas = charaKarakas(chart);
-    out.chara = { karakas, periods: charaDasha(chart, 100).map((p) => ({ ...p, reading: charaReading(chart, p, karakas) })) };
+    out.chara = { karakas, periods: charaDasha(chart, 100).map((p) => ({ ...p, reading: charaReading(chart, p, karakas,locale) })) };
   }
   if (want.has("kp")) out.kp = kpAnalysis(chart, now);
-  if (want.has("sectors")) out.sectors = lifeSectors(chart, getTimeline(), getCareer());
+  if (want.has("sectors")) out.sectors = lifeSectors(chart, getTimeline(), getCareer(),locale);
   if (want.has("monthly")) out.monthly = monthlyForecast(chart, now);
   return out;
 }

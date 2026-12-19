@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { NAKSHATRAS, SIGNS } from "./constants";
 import { nakshatraLord } from "./dasha";
 import { karanaIndex, karanaName, tithiIndex, tithiName, yogaIndex, yogaName } from "./birthDetails";
+import type { Ayanamsa } from "./ayanamsa";
 import { nextRiseSet, siderealSunMoon } from "./ephemeris";
 
 /**
@@ -157,7 +158,7 @@ function choghadiyas(start: Date, end: Date, first: ChoghadiyaName, cycle: Chogh
   });
 }
 
-export function computeDailyPanchang(date: string, latitude: number, longitude: number, timezone: string): DailyPanchang {
+export function computeDailyPanchang(date: string, latitude: number, longitude: number, timezone: string, ayanamsa?: Ayanamsa): DailyPanchang {
   const midnight = DateTime.fromISO(date, { zone: timezone }).startOf("day");
   if (!midnight.isValid) throw new Error(`Invalid date or timezone: ${midnight.invalidReason}`);
 
@@ -171,7 +172,7 @@ export function computeDailyPanchang(date: string, latitude: number, longitude: 
   const moonrise = nextRiseSet("Moon", 1, midnight.toJSDate(), latitude, longitude);
   const moonset = nextRiseSet("Moon", -1, midnight.toJSDate(), latitude, longitude);
 
-  const sm = (d: Date) => siderealSunMoon(d);
+  const sm = (d: Date) => siderealSunMoon(d, ayanamsa);
   const tithiAt: IndexFn = (d) => {
     const p = sm(d);
     return tithiIndex(p.sun, p.moon);

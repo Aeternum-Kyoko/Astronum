@@ -98,6 +98,8 @@ model SavedChart {
   timezone  String
   /// Self, Spouse, Child, Parent, Sibling, Friend or Other.
   relation  String   @default("Self")
+  timeAccuracy String?
+  astrologySettings String?
   /// The profile that fills in every tool and drives "Today for you".
   isDefault Boolean  @default(false)
   createdAt DateTime @default(now())

@@ -198,7 +198,7 @@ export function LalKitabWorkspace({ chart }: Props) {
   const { locale } = useResearchCopy();
   const [planet, setPlanet] = useState(chart.planets[0].planet);
   const [view, setView] = useState<"planets" | "debts" | "practice">("planets");
-  const lk = useMemo(() => lalKitab(chart), [chart]);
+  const lk = useMemo(() => lalKitab(chart, locale), [chart, locale]);
   const selected = lk.planets.find((p) => p.planet === planet)!;
   const points = chart.planets.map((p) => ({ ...p, signIndex: p.house - 1 }));
   return (
@@ -221,8 +221,9 @@ export function LalKitabWorkspace({ chart }: Props) {
           />
         </div>
         <p className="research-caption">
-          Aries is fixed as house 1 in this representation. Interpretations
-          below follow Lal Kitab’s house-based conventions.
+          {locale === "hi"
+            ? "इस पद्धति में मेष प्रथम भाव है। नीचे की व्याख्या लाल किताब की भाव आधारित परंपरा के अनुसार है।"
+            : "Aries is fixed as house 1 in this representation. Interpretations below follow Lal Kitab’s house-based conventions."}
         </p>
       </Panel>
       <Tabs
@@ -262,9 +263,16 @@ export function LalKitabWorkspace({ chart }: Props) {
         <Panel title="Karmic-debt indicators">
           {lk.rins.length ? (
             lk.rins.map((r, i) => (
-              <Disclosure key={i} title={r.name} open>
+              <Disclosure key={i} title={r.name} open={i === 0}>
                 <Facts items={[{ label: "Placement rule", value: r.signs }]} />
-                <Notes items={[r.cause, `Traditional remedy: ${r.remedy}`]} />
+                <Notes
+                  items={[
+                    r.cause,
+                    locale === "hi"
+                      ? "पारंपरिक उपाय · " + r.remedy
+                      : `Traditional remedy: ${r.remedy}`,
+                  ]}
+                />
               </Disclosure>
             ))
           ) : (
@@ -309,8 +317,23 @@ export function ReferenceWorkspace({ chart }: Props) {
             <Table
               caption="Derived sign, natal house and occupants"
               columns={["Pada", "Sign", "House from Lagna", "Planets"]}
-              rows={j.padas.map((p) => [
-                p.name,
+              rows={j.padas.map((p, index) => [
+                locale === "hi"
+                  ? [
+                      "आरूढ़ लग्न · सामाजिक छवि",
+                      "धन पद · दिखाई देने वाला धन",
+                      "विक्रम पद · पराक्रम और भाई-बहन",
+                      "मातृ पद · घर और संपत्ति",
+                      "मंत्र पद · संतान और विद्या",
+                      "रोग पद · विरोध और रोग",
+                      "दार पद · संबंध और व्यापार",
+                      "मृत्यु पद · गुप्त विषय",
+                      "भाग्य पद · भाग्य और धर्म",
+                      "राज्य पद · पेशेवर छवि",
+                      "लाभ पद · प्राप्तियाँ",
+                      "उपपद · विवाह और जीवनसाथी",
+                    ][index]
+                  : p.name,
                 p.sign,
                 p.houseFromLagna,
                 p.planets.join(", ") || "—",
@@ -324,18 +347,55 @@ export function ReferenceWorkspace({ chart }: Props) {
                 {
                   label: "Second from UL",
                   value: j.upapada.secondFrom,
-                  note: `Lord: ${j.upapada.lordOfSecond}`,
+                  note:
+                    locale === "hi"
+                      ? "स्वामी · " + term(locale, j.upapada.lordOfSecond)
+                      : `Lord: ${j.upapada.lordOfSecond}`,
                 },
                 { label: "Atmakaraka", value: j.karakamsha.atmakaraka },
                 { label: "Karakamsha", value: j.karakamsha.sign },
               ]}
             />
             <Notes
-              items={[
-                j.upapada.note,
-                j.karakamsha.meaning,
-                `D9 planets in Karakamsha: ${j.karakamsha.planetsInD9.join(", ") || "None"}`,
-              ]}
+              items={
+                locale === "hi"
+                  ? [
+                      "उपपद से दूसरा भाव विवाह के स्थायित्व का पारंपरिक संकेत है। " +
+                        (j.upapada.secondPlanets.length
+                          ? "इसमें स्थित ग्रह · " +
+                            j.upapada.secondPlanets
+                              .map((p) => term(locale, p))
+                              .join(", ")
+                          : "यहाँ भावेश " +
+                            term(locale, j.upapada.lordOfSecond) +
+                            " को देखें।"),
+                      term(locale, j.karakamsha.sign) +
+                        " · " +
+                        [
+                          "स्वतंत्रता, खेल और अभियांत्रिकी",
+                          "स्थिरता, सौंदर्य और व्यापार",
+                          "जिज्ञासा, लेखन और संवाद",
+                          "घर, जनसेवा और जल से जुड़े कार्य",
+                          "नेतृत्व, प्रशासन और प्रतिष्ठा",
+                          "विश्लेषण, सेवा और लेखांकन",
+                          "न्याय, साझेदारी और कला",
+                          "अनुसंधान और परिवर्तन",
+                          "शिक्षण, धर्म और यात्रा",
+                          "अनुशासन और प्रशासन",
+                          "प्रौद्योगिकी और समाज सेवा",
+                          "आध्यात्मिकता, दान और कला",
+                        ][SIGNS.findIndex((v) => v === j.karakamsha.sign)],
+                      "कारकांश में नवांश के ग्रह · " +
+                        (j.karakamsha.planetsInD9
+                          .map((v) => term(locale, v))
+                          .join(", ") || "कोई नहीं"),
+                    ]
+                  : [
+                      j.upapada.note,
+                      j.karakamsha.meaning,
+                      `D9 planets in Karakamsha: ${j.karakamsha.planetsInD9.join(", ") || "None"}`,
+                    ]
+              }
             />
           </Panel>
         </>
@@ -393,8 +453,11 @@ export function ReferenceWorkspace({ chart }: Props) {
 }
 
 export function SectorWorkspace({ report, go }: Props) {
+  const { L, hi } = useResearchCopy();
   const [selected, setSelected] = useState("");
   const sectors = report?.sectors;
+  if (sectors && !sectors.length)
+    return <Empty text="No life areas returned for this chart." />;
   if (!sectors) return <Empty text="Building life-area evidence…" />;
   const s = sectors.find((s) => s.key === selected) ?? sectors[0];
   return (
@@ -415,15 +478,27 @@ export function SectorWorkspace({ report, go }: Props) {
           <Notes items={s.traits} />
         </Disclosure>
       </Panel>
-      <Panel title="How the area develops over time">
+      <Panel
+        key={s.key}
+        title={s.title + L(" · stages by age", " · आयु के चरण")}
+      >
         <div className="research-stages">
           {s.stages.map((stage, i) => (
             <article className="research-stage" key={i}>
               <h4>
-                {stage.label} · ages {stage.ages.join("–")}
+                {stage.label} · {L("ages", "आयु")} {stage.ages.join("–")}
               </h4>
               <small>
-                {stage.dashas} · {stage.tone ?? "No marked tone"}
+                {stage.dashas} ·{" "}
+                {hi
+                  ? stage.tone === "Supportive"
+                    ? "अनुकूल"
+                    : stage.tone === "Demanding"
+                      ? "चुनौतीपूर्ण"
+                      : stage.tone
+                        ? "मिश्रित"
+                        : "कोई प्रमुख संकेत नहीं"
+                  : (stage.tone ?? "No marked tone")}
               </small>
               <p>{stage.text}</p>
               {stage.windows.length > 0 && (
@@ -454,7 +529,7 @@ export function SectorWorkspace({ report, go }: Props) {
         />
         <Notes items={s.advice} />
         <button type="button" onClick={() => go("timeline")}>
-          Explore the full timeline
+          {L("Explore the full timeline", "पूरी समयरेखा देखें")}
         </button>
       </Panel>
     </Research>

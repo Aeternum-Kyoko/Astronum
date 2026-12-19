@@ -1,4 +1,4 @@
-import { getAspectedHouses } from "./aspects";
+import { aspectDistances, type AspectMethod } from "./aspectMethod";
 import {
   SIGN_LORDS,
   SIGNS,
@@ -313,6 +313,7 @@ export interface VargaPlanet {
 }
 
 export interface VargaContext {
+  aspectMethod?: AspectMethod;
   varga: VargaKey;
   ascendantSignIndex: number;
   planets: VargaPlanet[];
@@ -356,12 +357,12 @@ const verdictOf = (score: number): Verdict =>
   score >= 62 ? "Strong" : score >= 42 ? "Balanced" : "Weak";
 
 /** Planets whose graha drishti falls on a sign, each counted once. */
-function aspectsOn(signIndex: number, planets: VargaPlanet[]): PlanetName[] {
+function aspectsOn(signIndex: number, planets: VargaPlanet[], method?: AspectMethod): PlanetName[] {
   return planets
     .filter(
       (p) =>
         p.signIndex !== signIndex &&
-        getAspectedHouses(p.planet).includes(
+        aspectDistances(p.planet,p.signIndex,method).includes(
           ((signIndex - p.signIndex + 12) % 12) + 1,
         ),
     )
@@ -422,7 +423,7 @@ export function readPlanets(ctx: VargaContext): PlanetReading[] {
     const rules = Array.from({ length: 12 }, (_, i) => i + 1).filter(
       (h) => SIGN_LORDS[(asc + h - 1) % 12] === p.planet,
     );
-    const aspectedBy = aspectsOn(p.signIndex, planets);
+    const aspectedBy = aspectsOn(p.signIndex, planets, ctx.aspectMethod);
     const score = Math.max(
       0,
       Math.min(
@@ -570,7 +571,7 @@ export function readHouses(ctx: VargaContext): HouseReading[] {
     const lordDignity = dignityOf(lp);
     const fromItself = ((lordHouse - house + 12) % 12) + 1;
     const occupants = planets.filter((p) => p.signIndex === signIndex);
-    const aspectedBy = aspectsOn(signIndex, planets);
+    const aspectedBy = aspectsOn(signIndex, planets, ctx.aspectMethod);
 
     let score = 45 + dignityScore(lordDignity) * 0.8;
     score +=

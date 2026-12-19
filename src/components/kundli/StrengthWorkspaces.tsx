@@ -1,4 +1,6 @@
 "use client";
+import { houseReadings } from "@/lib/astrology/houseReadings";
+import { researchHindi } from "@/lib/i18n/researchHindi";
 import { useMemo, useState } from "react";
 import type { KundaliChart } from "@/lib/astrology/types";
 import {
@@ -50,10 +52,13 @@ export function ShadbalaWorkspace({ chart }: Props) {
       <Facts
         items={[
           {
-            label: L(
-              "Strongest relative to requirement",
-              "मानक के सापेक्ष सबसे अधिक",
-            ),
+            label:
+              sort === "ratio"
+                ? L(
+                    "Strongest relative to requirement",
+                    "मानक के सापेक्ष सबसे अधिक",
+                  )
+                : L("Highest total Rupas", "सर्वाधिक कुल रूप बल"),
             value: term(locale, ranked[0].planet),
           },
           {
@@ -95,8 +100,10 @@ export function ShadbalaWorkspace({ chart }: Props) {
               value={sort}
               onChange={(e) => setSort(e.target.value)}
             >
-              <option value="ratio">Relative to requirement</option>
-              <option value="total">Total Rupas</option>
+              <option value="ratio">
+                {L("Relative to requirement", "आवश्यक बल के अनुपात में")}
+              </option>
+              <option value="total">{L("Total Rupas", "कुल रूप")}</option>
             </select>
           }
         >
@@ -106,7 +113,11 @@ export function ShadbalaWorkspace({ chart }: Props) {
               label={`${i + 1}. ${term(locale, p.planet)} · ${Math.round((p.rupas / p.requiredRupas) * 100)}%`}
               value={p.rupas}
               max={p.requiredRupas * 2}
-              note={`${p.rupas.toFixed(2)} / ${p.requiredRupas} Rupas · ${p.isStrong ? "meets minimum" : "below minimum"}. Full bar = twice the requirement.`}
+              note={
+                locale === "hi"
+                  ? `${p.rupas.toFixed(2)} / ${p.requiredRupas} रूप · ${p.isStrong ? "पर्याप्त बल" : "न्यूनतम से कम"}। पूरी पट्टी आवश्यक बल का दोगुना है।`
+                  : `${p.rupas.toFixed(2)} / ${p.requiredRupas} Rupas · ${p.isStrong ? "meets minimum" : "below minimum"}. Full bar = twice the requirement.`
+              }
             />
           ))}
         </Panel>
@@ -243,7 +254,10 @@ export function AshtakavargaWorkspace({ chart }: Props) {
   );
   return (
     <Research kind="ashtakavarga">
-      <Panel title="Raw sign support">
+      <Panel
+        title="Raw sign support"
+        description="Select a sign to inspect it. Each bar compares its points with the highest total in this matrix."
+      >
         <Tabs
           label="Ashtakavarga target"
           value={target}
@@ -279,22 +293,42 @@ export function AshtakavargaWorkspace({ chart }: Props) {
               aria-pressed={sign === i}
               onClick={() => setSign(i)}
             >
+              <span className="bindu-scale" aria-hidden="true">
+                <i
+                  style={{
+                    width: (100 * values[i]) / Math.max(1, ...values) + "%",
+                  }}
+                />
+              </span>
               <strong>
                 {term(locale, SIGNS[i])} · {values[i]}
               </strong>
               <small>
-                House {((i - chart.ascendant.signIndex + 12) % 12) + 1} ·{" "}
+                {locale === "hi" ? "भाव" : "House"}{" "}
+                {((i - chart.ascendant.signIndex + 12) % 12) + 1} ·{" "}
                 {target === "Sarva"
                   ? values[i] >= 30
-                    ? "supporting"
+                    ? locale === "hi"
+                      ? "सहायक"
+                      : "supporting"
                     : values[i] <= 24
-                      ? "demanding"
-                      : "mixed"
+                      ? locale === "hi"
+                        ? "चुनौतीपूर्ण"
+                        : "demanding"
+                      : locale === "hi"
+                        ? "मिश्रित"
+                        : "mixed"
                   : values[i] >= 5
-                    ? "supporting"
+                    ? locale === "hi"
+                      ? "सहायक"
+                      : "supporting"
                     : values[i] <= 3
-                      ? "demanding"
-                      : "mixed"}
+                      ? locale === "hi"
+                        ? "चुनौतीपूर्ण"
+                        : "demanding"
+                      : locale === "hi"
+                        ? "मिश्रित"
+                        : "mixed"}
               </small>
             </button>
           ))}
@@ -413,9 +447,9 @@ export function AshtakavargaWorkspace({ chart }: Props) {
         </Panel>
       )}
       <p className="research-caption">
-        These scores describe support under this method. Reductions and pindas
-        are separate calculations; no longevity or event probability is
-        inferred.
+        {locale === "hi"
+          ? "ये अंक इस पद्धति के अनुसार समर्थन दिखाते हैं। शोधन और पिंड की गणना अलग है। इनसे आयु या घटना की संभावना का अनुमान नहीं लगाया जाता।"
+          : "These scores describe support under this method. Reductions and pindas are separate calculations. They do not predict lifespan or event probability."}
       </p>
     </Research>
   );
@@ -434,8 +468,21 @@ export function HouseRulersWorkspace({ chart, go }: Props) {
       ),
     [chart],
   );
-  const d = inspectChart(chart, "D1", { kind: "house", house }, a.at);
+  const d = inspectChart(
+    chart,
+    "D1",
+    { kind: "house", house },
+    a.at,
+    a.aspectMethod,
+  );
   const score = strength.find((s) => s.house === house)!;
+  const houseHi = useMemo(
+    () =>
+      locale === "hi"
+        ? houseReadings(chart, a.at, "hi").find((h) => h.house === house)
+        : undefined,
+    [chart, a.at, locale, house],
+  );
   return (
     <Research kind="lords">
       <Panel title="Follow a house through its ruler">
@@ -464,12 +511,20 @@ export function HouseRulersWorkspace({ chart, go }: Props) {
           ]}
         />
         <Notes
-          items={[d.houseReading?.reading ?? houseSignification(house, locale)]}
+          items={[
+            houseHi?.summary ??
+              d.houseReading?.reading ??
+              houseSignification(house, locale),
+          ]}
         />
         <Meter
           label="Relative house-support heuristic"
           value={score.score}
-          note={score.rationale}
+          note={
+            houseHi
+              ? houseHi.lordText + " " + houseHi.aspectText
+              : score.rationale
+          }
         />
         <button
           type="button"
@@ -478,7 +533,9 @@ export function HouseRulersWorkspace({ chart, go }: Props) {
             a.update({ selected: { kind: "house", house } });
           }}
         >
-          Open this house in D1
+          {locale === "hi"
+            ? "राशि कुंडली में यह भाव खोलें"
+            : "Open this house in D1"}
         </button>
       </Panel>
       <Panel title="All twelve ownership links">
@@ -503,8 +560,9 @@ export function HouseRulersWorkspace({ chart, go }: Props) {
         />
       </Panel>
       <p className="research-caption">
-        The support score combines implemented lord, occupant and aspect checks.
-        It is not the complete classical Bhava Bala system.
+        {locale === "hi"
+          ? "इस आकलन में भावेश, भाव में स्थित ग्रह और दृष्टियाँ शामिल हैं। यह शास्त्रीय भाव बल की आंशिक गणना है।"
+          : "The support score combines implemented lord, occupant and aspect checks. It is not the complete classical Bhava Bala system."}
       </p>
     </Research>
   );
@@ -602,7 +660,10 @@ export function YogaWorkspace({ chart, go }: Props) {
               .map((f) => (
                 <article key={f.id} className="research-stage">
                   <h4>
-                    {f.name} <span className="research-tone">{f.strength}</span>
+                    {f.name}{" "}
+                    <span className="research-tone">
+                      {locale === "hi" ? researchHindi(f.strength) : f.strength}
+                    </span>
                   </h4>
                   <p>{f.formation}</p>
                   <Notes items={[f.effect]} />
@@ -610,7 +671,7 @@ export function YogaWorkspace({ chart, go }: Props) {
                     <Notes items={f.reasons} />
                   </Disclosure>
                   <Disclosure
-                    title={`${f.activation.length} activating periods`}
+                    title={`${f.activation.length} ${locale === "hi" ? "सक्रिय अवधियाँ" : "activating periods"}`}
                   >
                     <Table
                       caption="Activation windows, not promised events"
@@ -634,7 +695,10 @@ export function YogaWorkspace({ chart, go }: Props) {
                       });
                     }}
                   >
-                    Inspect participating planets · {f.planets.join(", ")}
+                    {locale === "hi"
+                      ? "संबंधित ग्रह देखें"
+                      : "Inspect participating planets"}{" "}
+                    · {f.planets.map((v) => term(locale, v)).join(", ")}
                   </button>
                 </article>
               ))}

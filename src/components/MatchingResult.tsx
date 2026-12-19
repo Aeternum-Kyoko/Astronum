@@ -117,7 +117,7 @@ export default function MatchingResult({ result }: { result: MatchResponse }) {
           title="Our kundli match"
           text={`${boy.name} & ${girl.name}: ${match.total}/${match.max} gunas`}
           fileName="kundli-match.png"
-          imageUrl={`/api/share/match?${new URLSearchParams({ a: boy.name, b: girl.name, score: String(match.total), verdict: match.verdict, ...(porutham ? { porutham: String(porutham.good) } : {}) })}`}
+          makeImage={async()=>{const response=await fetch("/api/share/match",{method:"POST",body:new URLSearchParams({ a: boy.name, b: girl.name, score: String(match.total), verdict: match.verdict, ...(porutham ? { porutham: String(porutham.good) } : {}) })});if(!response.ok)throw Error("Could not prepare image");return response.blob()}}
         />
       </div>
 

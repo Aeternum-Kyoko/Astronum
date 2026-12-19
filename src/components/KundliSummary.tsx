@@ -34,7 +34,7 @@ export default function KundliSummary({ chart, report, go, style, setStyle }: { 
   const [savedPrecision]=useDeviceStore<string>(`astronum-precision:${toBirthQuery(chart.input)}`,"unknown");
   const precision=["0","5","15","30"].includes(savedPrecision)?savedPrecision:"unknown";
   const makeImage=()=>canvasToBlob(drawChartCard({style,ascendantSignIndex:chart.ascendant.signIndex,planets:points,title:chart.input.name,subtitle:`${chart.ascendant.sign} Lagna · ${moon.sign} Moon`,footer:"astronum"}));
-  const url=typeof window!=="undefined"?`${window.location.origin}/kundali?${toBirthQuery(chart.input)}`:"";
+  const url=typeof window!=="undefined"?window.location.href:"";
   return <div className="space-y-8">
     <div className="grid gap-8 xl:grid-cols-[1.1fr_1fr]">
       <section className="min-w-0 rounded-3xl border border-gold/25 bg-surface/30 p-4 sm:p-6" aria-label={L("Birth chart","जन्म कुंडली")}>

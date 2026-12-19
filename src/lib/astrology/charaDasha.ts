@@ -1,3 +1,6 @@
+import { term } from "../i18n/terms";
+import { houseSignification } from "./content";
+import type { Locale } from "../i18n/locale";
 import { SIGNS, SIGN_LORDS, type PlanetName } from "./constants";
 import { getDignity } from "./dignity";
 import type { KundaliChart } from "./types";
@@ -20,7 +23,15 @@ import type { KundaliChart } from "./types";
  *    debilitated. Each period divides into twelve equal sub-periods.
  */
 
-export const KARAKA_NAMES = ["Atmakaraka", "Amatyakaraka", "Bhratrikaraka", "Matrikaraka", "Putrakaraka", "Gnatikaraka", "Darakaraka"] as const;
+export const KARAKA_NAMES = [
+  "Atmakaraka",
+  "Amatyakaraka",
+  "Bhratrikaraka",
+  "Matrikaraka",
+  "Putrakaraka",
+  "Gnatikaraka",
+  "Darakaraka",
+] as const;
 export type KarakaName = (typeof KARAKA_NAMES)[number];
 export const KARAKA_MEANING: Record<KarakaName, string> = {
   Atmakaraka: "the self, soul's purpose and overall life direction",
@@ -47,35 +58,48 @@ export function charaKarakas(chart: KundaliChart): Karaka[] {
   return chart.planets
     .filter((p) => p.planet !== "Rahu" && p.planet !== "Ketu")
     .sort((a, b) => b.degreeInSign - a.degreeInSign)
-    .map((p, i) => ({ karaka: KARAKA_NAMES[i], planet: p.planet, degree: p.degreeInSign, signIndex: p.signIndex, house: p.house }));
+    .map((p, i) => ({
+      karaka: KARAKA_NAMES[i],
+      planet: p.planet,
+      degree: p.degreeInSign,
+      signIndex: p.signIndex,
+      house: p.house,
+    }));
 }
 
 /** Signs aspected by `sign` under Jaimini rashi drishti. */
 export function rashiDrishti(sign: number): number[] {
   const mode = sign % 3; // 0 movable, 1 fixed, 2 dual
   const all = Array.from({ length: 12 }, (_, i) => i);
-  if (mode === 0) return all.filter((s) => s % 3 === 1 && s !== (sign + 1) % 12);
-  if (mode === 1) return all.filter((s) => s % 3 === 0 && s !== (sign + 11) % 12);
+  if (mode === 0)
+    return all.filter((s) => s % 3 === 1 && s !== (sign + 1) % 12);
+  if (mode === 1)
+    return all.filter((s) => s % 3 === 0 && s !== (sign + 11) % 12);
   return all.filter((s) => s % 3 === 2 && s !== sign);
 }
 
 /** Scorpio and Aquarius have two lords; the stronger one (with more planets, else the more advanced) decides. */
 export function lordOfSign(chart: KundaliChart, sign: number): PlanetName {
   const P = new Map(chart.planets.map((p) => [p.planet, p]));
-  const pair: [PlanetName, PlanetName] | null = sign === 7 ? ["Mars", "Ketu"] : sign === 10 ? ["Saturn", "Rahu"] : null;
+  const pair: [PlanetName, PlanetName] | null =
+    sign === 7 ? ["Mars", "Ketu"] : sign === 10 ? ["Saturn", "Rahu"] : null;
   if (!pair) return SIGN_LORDS[sign] as PlanetName;
   const [a, b] = pair.map((pl) => P.get(pl)!);
   if (a.signIndex === sign && b.signIndex !== sign) return b.planet;
   if (b.signIndex === sign && a.signIndex !== sign) return a.planet;
-  const count = (s: number) => chart.planets.filter((p) => p.signIndex === s).length;
-  if (count(a.signIndex) !== count(b.signIndex)) return count(a.signIndex) > count(b.signIndex) ? a.planet : b.planet;
+  const count = (s: number) =>
+    chart.planets.filter((p) => p.signIndex === s).length;
+  if (count(a.signIndex) !== count(b.signIndex))
+    return count(a.signIndex) > count(b.signIndex) ? a.planet : b.planet;
   return a.degreeInSign >= b.degreeInSign ? a.planet : b.planet;
 }
 
 export function charaYears(chart: KundaliChart, sign: number): number {
   const lord = lordOfSign(chart, sign);
   const lp = chart.planets.find((p) => p.planet === lord)!;
-  const steps = DIRECT.has(sign) ? (lp.signIndex - sign + 12) % 12 : (sign - lp.signIndex + 12) % 12;
+  const steps = DIRECT.has(sign)
+    ? (lp.signIndex - sign + 12) % 12
+    : (sign - lp.signIndex + 12) % 12;
   let years = steps === 0 ? 12 : steps;
   const d = getDignity(lord, lp.signIndex);
   if (d === "Exalted") years += 1;
@@ -95,7 +119,10 @@ export interface CharaPeriod {
 
 const YEAR_MS = 365.25 * 86400000;
 
-export function charaDasha(chart: KundaliChart, spanYears = 100): CharaPeriod[] {
+export function charaDasha(
+  chart: KundaliChart,
+  spanYears = 100,
+): CharaPeriod[] {
   const lagna = chart.ascendant.signIndex;
   const forward = DIRECT.has((lagna + 8) % 12);
   const birth = new Date(chart.utcDate).getTime();
@@ -107,16 +134,30 @@ export function charaDasha(chart: KundaliChart, spanYears = 100): CharaPeriod[] 
       const sign = forward ? (lagna + k) % 12 : (lagna - k + 12) % 12;
       const first = charaYears(chart, sign);
       // The second cycle gives each sign what it didn't get in the first.
-      const years = cycle === 0 ? first : cycle === 1 ? 12 - first || 12 : first;
+      const years =
+        cycle === 0 ? first : cycle === 1 ? 12 - first || 12 : first;
       const s = cursor;
       const e = s + years * YEAR_MS;
       const subForward = DIRECT.has(sign);
       const subs: CharaPeriod["subPeriods"] = [];
       for (let j = 1; j <= 12; j++) {
         const ss = subForward ? (sign + j) % 12 : (sign - j + 12) % 12;
-        subs.push({ signIndex: ss, sign: SIGNS[ss], start: new Date(s + ((j - 1) * (e - s)) / 12), end: new Date(s + (j * (e - s)) / 12) });
+        subs.push({
+          signIndex: ss,
+          sign: SIGNS[ss],
+          start: new Date(s + ((j - 1) * (e - s)) / 12),
+          end: new Date(s + (j * (e - s)) / 12),
+        });
       }
-      out.push({ signIndex: sign, sign: SIGNS[sign], years, start: new Date(s), end: new Date(e), house: ((sign - lagna + 12) % 12) + 1, subPeriods: subs });
+      out.push({
+        signIndex: sign,
+        sign: SIGNS[sign],
+        years,
+        start: new Date(s),
+        end: new Date(e),
+        house: ((sign - lagna + 12) % 12) + 1,
+        subPeriods: subs,
+      });
       cursor = e;
     }
   }
@@ -124,24 +165,85 @@ export function charaDasha(chart: KundaliChart, spanYears = 100): CharaPeriod[] 
 }
 
 /** What a Chara dasha sign brings: its house, the karakas in it or aspecting it, and the planets there. */
-export function charaReading(chart: KundaliChart, period: CharaPeriod, karakas: Karaka[]): string[] {
+export function charaReading(
+  chart: KundaliChart,
+  period: CharaPeriod,
+  karakas: Karaka[],
+  locale: Locale = "en",
+): string[] {
   const inSign = karakas.filter((k) => k.signIndex === period.signIndex);
-  const aspecting = karakas.filter((k) => rashiDrishti(k.signIndex).includes(period.signIndex));
-  const planets = chart.planets.filter((p) => p.signIndex === period.signIndex).map((p) => p.planet);
+  const aspecting = karakas.filter((k) =>
+    rashiDrishti(k.signIndex).includes(period.signIndex),
+  );
+  const planets = chart.planets
+    .filter((p) => p.signIndex === period.signIndex)
+    .map((p) => p.planet);
+  if (locale === "hi") {
+    const n = (name: string) => term("hi", name);
+    const names: Record<KarakaName, string> = {
+      Atmakaraka: "आत्मकारक",
+      Amatyakaraka: "अमात्यकारक",
+      Bhratrikaraka: "भ्रातृकारक",
+      Matrikaraka: "मातृकारक",
+      Putrakaraka: "पुत्रकारक",
+      Gnatikaraka: "ज्ञातिकारक",
+      Darakaraka: "दारकारक",
+    };
+    const list = (ks: Karaka[]) =>
+      ks.map((k) => names[k.karaka] + " " + n(k.planet)).join(", ");
+    const lines = [
+      n(period.sign) +
+        " राशि का संबंध आपके भाव " +
+        period.house +
+        " से है। इस दशा के विषय हैं " +
+        houseSignification(period.house, locale) +
+        "।",
+      planets.length
+        ? "इस राशि में स्थित ग्रह हैं " + planets.map(n).join(", ") + "।"
+        : "इस राशि में कोई ग्रह नहीं है। इसके स्वामी " +
+          n(lordOfSign(chart, period.signIndex)) +
+          " और इस पर पड़ने वाली दृष्टियाँ महत्त्वपूर्ण हैं।",
+    ];
+    if (inSign.length) lines.push("इस राशि के चर कारक · " + list(inSign));
+    if (aspecting.length) lines.push("जैमिनी राशि दृष्टि · " + list(aspecting));
+    const distance = ((period.signIndex - karakas[0].signIndex + 12) % 12) + 1;
+    const effect = [1, 4, 5, 7, 9, 10].includes(distance)
+      ? "व्यक्तिगत लक्ष्यों के लिए सहायक समय माना जाता है।"
+      : [6, 8, 12].includes(distance)
+        ? "इस समय धैर्य और अतिरिक्त प्रयास की आवश्यकता हो सकती है।"
+        : "";
+    if (effect) lines.push("आत्मकारक से भाव " + distance + " · " + effect);
+    return lines;
+  }
   const lines = [
     `${period.sign} is your ${ord(period.house)} house, so ${HOUSE_THEME[period.house]} lead${HOUSE_THEME[period.house].includes(" and ") ? "" : "s"} this period.`,
-    planets.length ? `${planets.join(", ")} ${planets.length > 1 ? "sit" : "sits"} in ${period.sign} and colour${planets.length > 1 ? "" : "s"} it directly.` : `${period.sign} is empty, so its lord ${lordOfSign(chart, period.signIndex)} and the signs aspecting it decide the results.`,
+    planets.length
+      ? `${planets.join(", ")} ${planets.length > 1 ? "sit" : "sits"} in ${period.sign} and colour${planets.length > 1 ? "" : "s"} it directly.`
+      : `${period.sign} is empty, so its lord ${lordOfSign(chart, period.signIndex)} and the signs aspecting it decide the results.`,
   ];
-  if (inSign.length) lines.push(`It holds your ${inSign.map((k) => `${k.karaka} (${k.planet}, ${KARAKA_MEANING[k.karaka]})`).join("; ")} — these matters are strongly activated.`);
-  if (aspecting.length) lines.push(`By Jaimini aspect it is seen by your ${aspecting.map((k) => `${k.karaka} ${k.planet}`).join(", ")}, bringing ${[...new Set(aspecting.map((k) => KARAKA_MEANING[k.karaka].split(",")[0]))].join(", ")} into play.`);
+  if (inSign.length)
+    lines.push(
+      `It holds your ${inSign.map((k) => `${k.karaka} (${k.planet}, ${KARAKA_MEANING[k.karaka]})`).join("; ")} — these matters are strongly activated.`,
+    );
+  if (aspecting.length)
+    lines.push(
+      `By Jaimini aspect it is seen by your ${aspecting.map((k) => `${k.karaka} ${k.planet}`).join(", ")}, bringing ${[...new Set(aspecting.map((k) => KARAKA_MEANING[k.karaka].split(",")[0]))].join(", ")} into play.`,
+    );
   const ak = karakas[0];
   const fromAk = ((period.signIndex - ak.signIndex + 12) % 12) + 1;
-  if ([1, 5, 9, 4, 7, 10].includes(fromAk)) lines.push(`It is ${ord(fromAk)} from your Atmakaraka — a supportive period for your personal goals.`);
-  else if ([6, 8, 12].includes(fromAk)) lines.push(`It is ${ord(fromAk)} from your Atmakaraka — a period of tests, effort or withdrawal.`);
+  if ([1, 5, 9, 4, 7, 10].includes(fromAk))
+    lines.push(
+      `It is ${ord(fromAk)} from your Atmakaraka — a supportive period for your personal goals.`,
+    );
+  else if ([6, 8, 12].includes(fromAk))
+    lines.push(
+      `It is ${ord(fromAk)} from your Atmakaraka — a period of tests, effort or withdrawal.`,
+    );
   return lines;
 }
 
-const ord = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+const ord = (n: number) =>
+  `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
 const HOUSE_THEME: Record<number, string> = {
   1: "self, health and new beginnings",
   2: "money, family and speech",

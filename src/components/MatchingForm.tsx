@@ -1,4 +1,5 @@
 "use client";
+import Field, { focusInvalid } from "./BirthField";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -7,20 +8,31 @@ import DatePicker from "@/components/DatePicker";
 import TimePicker from "@/components/TimePicker";
 import PlaceInput, { type PlaceSuggestion } from "@/components/PlaceInput";
 import ProfileChips from "@/components/ProfileChips";
-import CopyLinkButton from "@/components/CopyLinkButton";
+
 import MatchingResult from "@/components/MatchingResult";
 import CompatibilityReport from "@/components/CompatibilityReport";
 import SegmentedControl from "@/components/SegmentedControl";
-import { fromBirthQuery, toBirthQuery, type BirthParams } from "@/lib/birthParams";
-import type { CompatibilityResponse, MatchResponse } from "@/lib/astrology/matching";
+import { recordParams, recover } from "@/lib/chartRecord";
+import { fromBirthQuery, type BirthParams } from "@/lib/birthParams";
+import type {
+  CompatibilityResponse,
+  MatchResponse,
+} from "@/lib/astrology/matching";
 
 export type MatchKind = "marriage" | "romance" | "business" | "friendship";
 const KINDS: MatchKind[] = ["marriage", "romance", "business", "friendship"];
-const KIND_LABEL: Record<MatchKind, string> = { marriage: "Marriage", romance: "Romance", business: "Business", friendship: "Friendship" };
+const KIND_LABEL: Record<MatchKind, string> = {
+  marriage: "Marriage",
+  romance: "Romance",
+  business: "Business",
+  friendship: "Friendship",
+};
 const KIND_NOTE: Record<MatchKind, string> = {
-  marriage: "The classical 36-point Ashtakoota Guna Milan with a Mangal Dosha check.",
+  marriage:
+    "The classical 36-point Ashtakoota Guna Milan with a Mangal Dosha check.",
   romance: "Attraction, emotional rhythm, intimacy and romance overlays.",
-  business: "Trust, working style, Mercury, wealth overlays and current timing.",
+  business:
+    "Trust, working style, Mercury, wealth overlays and current timing.",
   friendship: "Mental rapport, temperament and the house of friends.",
 };
 
@@ -41,7 +53,12 @@ function draftFrom(params: BirthParams | null): PersonDraft {
     name: params.name,
     date: params.date,
     time: params.time,
-    place: { displayName: params.place, latitude: params.latitude, longitude: params.longitude, timezone: params.timezone },
+    place: {
+      displayName: params.place,
+      latitude: params.latitude,
+      longitude: params.longitude,
+      timezone: params.timezone,
+    },
   };
 }
 
@@ -68,15 +85,21 @@ export default function MatchingForm() {
     const girl = fromBirthQuery(q, "g");
     return boy && girl ? { boy, girl } : null;
   });
-  const [boy, setBoy] = useState<PersonDraft>(() => draftFrom(urlPair?.boy ?? null));
-  const [girl, setGirl] = useState<PersonDraft>(() => draftFrom(urlPair?.girl ?? null));
+  const [boy, setBoy] = useState<PersonDraft>(() =>
+    draftFrom(urlPair?.boy ?? null),
+  );
+  const [girl, setGirl] = useState<PersonDraft>(() =>
+    draftFrom(urlPair?.girl ?? null),
+  );
   const [kind, setKind] = useState<MatchKind>(() => {
     const t = searchParams.get("type");
     return KINDS.includes(t as MatchKind) ? (t as MatchKind) : "marriage";
   });
   const [loading, setLoading] = useState(Boolean(urlPair));
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<MatchResponse | CompatibilityResponse | null>(null);
+  const [result, setResult] = useState<
+    MatchResponse | CompatibilityResponse | null
+  >(null);
   const anchorRef = useRef<HTMLDivElement>(null);
   const autoRan = useRef(false);
 
@@ -92,8 +115,21 @@ export default function MatchingForm() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong");
       setResult(data);
-      router.replace(`/matching?${toBirthQuery(b, "b")}&${toBirthQuery(g, "g")}${kind === "marriage" ? "" : `&type=${kind}`}`, { scroll: false });
-      requestAnimationFrame(() => anchorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      const q = new URLSearchParams({ type: kind });
+      for (const [key, person] of [
+        ["first", b],
+        ["second", g],
+      ] as const) {
+        const id = recordParams(person).get("record");
+        if (id) q.set(key, id);
+      }
+      router.replace("/matching?" + q, { scroll: false });
+      requestAnimationFrame(() =>
+        anchorRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        }),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -102,18 +138,39 @@ export default function MatchingForm() {
   }
 
   useEffect(() => {
-    if (autoRan.current || !urlPair) return;
+    if (autoRan.current) return;
+    if (!urlPair) {
+      const q = new URLSearchParams(location.search);
+      if (!q.has("first")) return;
+      autoRan.current = true;
+      const read = (key: string) =>
+        recover(new URLSearchParams({ record: q.get(key) ?? "" }));
+      const first = read("first"),
+        second = read("second");
+      queueMicrotask(() => {
+        if (first && second) {
+          setBoy(draftFrom(first));
+          setGirl(draftFrom(second));
+          void runMatch(first, second);
+        } else
+          setError("This comparison is only available in the original tab.");
+      });
+      return;
+    }
     autoRan.current = true;
-    void runMatch(urlPair.boy, urlPair.girl);
+    queueMicrotask(() => void runMatch(urlPair.boy, urlPair.girl));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once for the URL present on arrival
   }, []);
 
-  function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const b = toParams(boy);
     const g = toParams(girl);
     if (!b || !g) {
-      setError("Fill in all details for both people, picking each birth place from the list.");
+      focusInvalid(e.currentTarget);
+      setError(
+        "Fill in all details for both people, picking each birth place from the list.",
+      );
       return;
     }
     void runMatch(b, g);
@@ -121,7 +178,10 @@ export default function MatchingForm() {
 
   function reset() {
     setResult(null);
-    router.replace(kind === "marriage" ? "/matching" : `/matching?type=${kind}`, { scroll: false });
+    router.replace(
+      kind === "marriage" ? "/matching" : `/matching?type=${kind}`,
+      { scroll: false },
+    );
   }
 
   return (
@@ -130,13 +190,18 @@ export default function MatchingForm() {
         {result ? (
           <motion.div
             key="result"
+            tabIndex={-1}
+            onAnimationComplete={() =>
+              anchorRef.current
+                ?.querySelector<HTMLElement>('[tabindex="-1"]')
+                ?.focus({ preventScroll: true })
+            }
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.6, ease: EASE_OUT_EXPO }}
           >
             <div className="mb-6 flex flex-wrap justify-end gap-2">
-              <CopyLinkButton />
               <button
                 type="button"
                 onClick={reset}
@@ -145,7 +210,11 @@ export default function MatchingForm() {
                 Match another pair
               </button>
             </div>
-            {"match" in result ? <MatchingResult result={result} /> : <CompatibilityReport result={result} />}
+            {"match" in result ? (
+              <MatchingResult result={result} />
+            ) : (
+              <CompatibilityReport result={result} />
+            )}
           </motion.div>
         ) : (
           <motion.form
@@ -169,12 +238,25 @@ export default function MatchingForm() {
               <p className="text-sm text-muted">{KIND_NOTE[kind]}</p>
             </div>
             <div className="grid gap-5 md:grid-cols-2">
-              <PersonFields title={kind === "marriage" ? "Boy's details" : "First person"} value={boy} onChange={setBoy} />
-              <PersonFields title={kind === "marriage" ? "Girl's details" : "Second person"} value={girl} onChange={setGirl} />
+              <PersonFields
+                submitted={!!error}
+                title={kind === "marriage" ? "Boy's details" : "First person"}
+                value={boy}
+                onChange={setBoy}
+              />
+              <PersonFields
+                submitted={!!error}
+                title={kind === "marriage" ? "Girl's details" : "Second person"}
+                value={girl}
+                onChange={setGirl}
+              />
             </div>
 
             {error && (
-              <p role="alert" className="mt-5 rounded-xl border border-rose/30 bg-rose/5 px-4 py-3 text-sm text-rose">
+              <p
+                role="alert"
+                className="mt-5 rounded-xl border border-rose/30 bg-rose/5 px-4 py-3 text-sm text-rose"
+              >
                 {error}
               </p>
             )}
@@ -185,7 +267,11 @@ export default function MatchingForm() {
                 disabled={loading}
                 className="w-full rounded-full bg-gold px-9 py-4 text-base font-semibold text-on-gold transition-colors hover:bg-gold-bright disabled:opacity-70 md:w-auto"
               >
-                {loading ? "Matching charts…" : kind === "marriage" ? "Match kundlis" : `Check ${KIND_LABEL[kind].toLowerCase()} compatibility`}
+                {loading
+                  ? "Matching charts…"
+                  : kind === "marriage"
+                    ? "Match kundlis"
+                    : `Check ${KIND_LABEL[kind].toLowerCase()} compatibility`}
               </button>
             </div>
           </motion.form>
@@ -196,11 +282,13 @@ export default function MatchingForm() {
 }
 
 function PersonFields({
+  submitted,
   title,
   value,
   onChange,
 }: {
   title: string;
+  submitted: boolean;
   value: PersonDraft;
   onChange: (d: PersonDraft) => void;
 }) {
@@ -211,11 +299,18 @@ function PersonFields({
         {title}
       </p>
       <div className="mt-4">
-        <ProfileChips label="Fill from a saved profile" onPick={(p) => onChange(draftFrom(p))} />
+        <ProfileChips
+          label="Fill from a saved profile"
+          onPick={(p) => onChange(draftFrom(p))}
+        />
       </div>
       <div className="mt-5 space-y-4">
-        <Field label="Name">
+        <Field
+          label="Name"
+          error={submitted && !value.name.trim() ? "Enter a name." : undefined}
+        >
           <input
+            aria-label={title + " · Name"}
             value={value.name}
             onChange={(e) => onChange({ ...value, name: e.target.value })}
             placeholder="Full name"
@@ -223,26 +318,40 @@ function PersonFields({
           />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Date of birth">
-            <DatePicker value={value.date} onChange={(date) => onChange({ ...value, date })} />
+          <Field
+            label="Date of birth"
+            error={submitted && !value.date ? "Choose a date." : undefined}
+          >
+            <DatePicker
+              value={value.date}
+              onChange={(date) => onChange({ ...value, date })}
+            />
           </Field>
-          <Field label="Time of birth">
-            <TimePicker value={value.time} onChange={(time) => onChange({ ...value, time })} />
+          <Field
+            label="Time of birth"
+            error={submitted && !value.time ? "Choose a time." : undefined}
+          >
+            <TimePicker
+              value={value.time}
+              onChange={(time) => onChange({ ...value, time })}
+            />
           </Field>
         </div>
-        <Field label="Place of birth">
-          <PlaceInput selected={value.place} onSelect={(place) => onChange({ ...value, place })} showTimezone={false} />
+        <Field
+          label="Place of birth"
+          error={
+            submitted && !value.place
+              ? "Choose a location from the suggestions."
+              : undefined
+          }
+        >
+          <PlaceInput
+            selected={value.place}
+            onSelect={(place) => onChange({ ...value, place })}
+            showTimezone={false}
+          />
         </Field>
       </div>
     </fieldset>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold text-muted">{label}</span>
-      {children}
-    </label>
   );
 }

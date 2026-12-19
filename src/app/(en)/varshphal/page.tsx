@@ -6,7 +6,7 @@ import KundliChart from "@/components/KundliChart";
 import { natalMarkers } from "@/lib/astrology/chartMarkers";
 import { calculateKundali } from "@/lib/astrology/kundali";
 import { computeVarshphal } from "@/lib/astrology/varshphal";
-import { toBirthQuery } from "@/lib/birthParams";
+import OpenChart from "@/components/OpenChart";
 
 export const metadata: Metadata = {
   title: "Varshphal — Your Annual Horoscope (Solar Return Chart)",
@@ -18,7 +18,7 @@ const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 
 
 export default async function VarshphalPage({ searchParams }: PageProps<"/varshphal">) {
   const params = await searchParams;
-  const birth = birthFromParams(params);
+  const birth = await birthFromParams(params);
   let body: React.ReactNode = null;
 
   if (birth) {
@@ -29,7 +29,7 @@ export default async function VarshphalPage({ searchParams }: PageProps<"/varshp
     const year = Number.isInteger(rawYear) && rawYear > birthYear && rawYear <= birthYear + 110 ? rawYear : Math.max(thisYear, birthYear + 1);
     const v = computeVarshphal(birth, natal, year);
     const annualMarks = natalMarkers(v.chart);
-    const yearHref = (y: number) => `/varshphal?${toBirthQuery(birth)}&year=${y}`;
+    const yearHref = (y: number) => `/varshphal?${typeof params.profile==="string"?"profile="+encodeURIComponent(params.profile):"entry="+encodeURIComponent(String(params.entry??""))}&year=${y}`;
 
     body = (
       <div className="space-y-6">

@@ -8,7 +8,9 @@ import { haptic } from "@/lib/haptics";
 import PlaceInput, { type PlaceSuggestion } from "@/components/PlaceInput";
 import { readJournal } from "@/lib/eventJournal";
 import { birthInputSchema } from "@/lib/birthSchema";
-import { fromBirthQuery, toBirthQuery } from "@/lib/birthParams";
+import OpenChart from "./OpenChart";
+import {recover} from "@/lib/chartRecord";
+import { toBirthQuery } from "@/lib/birthParams";
 import { EVENT_KEYS, EVENT_KINDS, type CandidateRun, type EventConfidence, type EventKind, type EventPrecision, type RectificationValidation } from "@/lib/astrology/rectificationEvents";
 
 interface Response {
@@ -72,7 +74,7 @@ export default function RectificationTool() {
 
   function importChart() {
     const query = new URLSearchParams(window.location.search);
-    const parsed = birthInputSchema.safeParse(fromBirthQuery(query));
+    const parsed = birthInputSchema.safeParse(recover(query));
     if (!parsed.success) { setError("Open this tool from a Kundli birth precision or event journal section to import its details."); return; }
     const b = parsed.data; setName(b.name); setDate(b.date); setTime(b.time);
     setPlace({displayName:b.place, latitude:b.latitude, longitude:b.longitude, timezone:b.timezone});
@@ -189,9 +191,9 @@ function Results({ result, birth, open, setOpen }: { result: Response; birth: No
         <p className={`mt-4 rounded-xl border px-4 py-3 text-sm ${result.confidence === "strong" ? "border-gold/50 bg-gold/5 text-cream" : result.confidence === "moderate" ? "border-border bg-surface/60 text-muted" : "border-rose/30 bg-rose/5 text-muted"}`}><strong className="text-cream">{result.confidence === "strong" ? "Stronger evidence" : result.confidence === "moderate" ? "Moderate evidence" : "Low evidence"}:</strong> {result.confidenceReason}</p>
         {result.warnings?.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">{result.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
         <div className="mt-5 flex flex-wrap gap-3">
-          <Link href={`/kundali?${toBirthQuery({ ...birth, date: best.best.date, time: best.best.time })}`} className="rounded-full bg-gold px-5 py-2 text-sm font-semibold text-on-gold hover:bg-gold-bright">
+          <OpenChart input={{ ...birth, date: best.best.date, time: best.best.time }} className="rounded-full bg-gold px-5 py-2 text-sm font-semibold text-on-gold hover:bg-gold-bright">
             Open the chart for {best.best.time}
-          </Link>
+          </OpenChart>
           <Link href="/consultation" className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-cream hover:border-gold hover:text-gold-bright">
             Have an astrologer confirm it
           </Link>

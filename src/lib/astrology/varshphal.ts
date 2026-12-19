@@ -1,3 +1,4 @@
+import type { Ayanamsa } from "./ayanamsa";
 import { DateTime } from "luxon";
 import { SIGNS, SIGN_LORDS, type PlanetName } from "./constants";
 import { siderealLongitude } from "./ephemeris";
@@ -21,10 +22,10 @@ export interface Varshphal {
 }
 
 /** Moment in `year` when the Sun's sidereal longitude equals `natalSun`. */
-export function solarReturn(natalSun: number, birth: Date, year: number): Date {
+export function solarReturn(natalSun: number, birth: Date, year: number, ayanamsa?: Ayanamsa): Date {
   const approx = DateTime.fromJSDate(birth, { zone: "utc" }).set({ year }).toMillis();
   // The Sun moves ~1°/day, so the return lies within a few days of the birthday; bisect on the signed gap.
-  const gap = (t: number) => ((normalizeDegrees(siderealLongitude("Sun", new Date(t)) - natalSun) + 180) % 360) - 180;
+  const gap = (t: number) => ((normalizeDegrees(siderealLongitude("Sun", new Date(t), ayanamsa) - natalSun) + 180) % 360) - 180;
   let lo = approx - 4 * 86400_000;
   let hi = approx + 4 * 86400_000;
   for (let i = 0; i < 50 && hi - lo > 1000; i++) {
@@ -41,9 +42,9 @@ const MUNTHA_GOOD = new Set([1, 2, 3, 5]);
 export function computeVarshphal(input: BirthInput, natal: KundaliChart, year: number): Varshphal {
   const birth = new Date(natal.utcDate);
   const natalSun = natal.planets.find((p) => p.planet === "Sun")!.siderealLongitude;
-  const returnMoment = solarReturn(natalSun, birth, year);
+  const returnMoment = solarReturn(natalSun, birth, year, natal.ayanamsaId);
   const local = DateTime.fromJSDate(returnMoment, { zone: input.timezone });
-  const chart = calculateKundali({ ...input, date: local.toISODate()!, time: local.toFormat("HH:mm:ss") });
+  const chart = calculateKundali({ ...input, date: local.toISODate()!, time: local.toFormat("HH:mm:ss") }, "en", { ayanamsa: natal.ayanamsaId, at: returnMoment, resolvedInstant: returnMoment });
 
   const age = year - DateTime.fromJSDate(birth, { zone: input.timezone }).year;
   const munthaSign = (natal.ascendant.signIndex + age) % 12;

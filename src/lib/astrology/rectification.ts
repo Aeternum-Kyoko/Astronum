@@ -1,3 +1,4 @@
+import type {Ayanamsa} from "./ayanamsa";
 import { validateRectification } from "./rectificationValidation";
 import { DateTime } from "luxon";
 import { calculateKundali } from "./kundali";
@@ -132,7 +133,7 @@ function scoreEventAt(chart: KundaliChart, ev: LifeEvent, at: Date): EventMatch 
   // Double transit of Jupiter and Saturn on the event house
   const eventHouse = spec.houses[0];
   const touches = (planet: "Jupiter" | "Saturn") => {
-    const h = houseOf(Math.floor(siderealLongitude(planet, at) / 30), chart.ascendant.signIndex);
+    const h = houseOf(Math.floor(siderealLongitude(planet, at,chart.ayanamsaId) / 30), chart.ascendant.signIndex);
     return h === eventHouse || aspected(planet, h).includes(eventHouse);
   };
   const jup = touches("Jupiter");
@@ -175,7 +176,7 @@ function scoreEvent(chart: KundaliChart, ev: LifeEvent, moments: Date[]): EventM
   };
 }
 
-export function rectify(base: BirthInput, windowMinutes: number, events: LifeEvent[], step = 1): RectificationResult {
+export function rectify(base: BirthInput, windowMinutes: number, events: LifeEvent[], step = 1,ayanamsa?:Ayanamsa): RectificationResult {
   const center = DateTime.fromISO(`${base.date}T${base.time}`, { zone: base.timezone });
   if (!center.isValid || !Number.isInteger(windowMinutes) || windowMinutes < 0 || windowMinutes > 120 || !Number.isInteger(step) || step < 1) throw new Error("Invalid birth time, search window, or minute step.");
   if (!events.length) throw new Error("Add at least one life event.");
@@ -190,7 +191,7 @@ export function rectify(base: BirthInput, windowMinutes: number, events: LifeEve
   const candidates: Candidate[] = [];
   for (let m = -windowMinutes; m <= windowMinutes; m += step) {
     const t = center.plus({ minutes: m });
-    const chart = calculateKundali({ ...base, date: t.toISODate()!, time: t.toFormat(base.time.length > 5 ? "HH:mm:ss" : "HH:mm") });
+    const chart = calculateKundali({ ...base, date: t.toISODate()!, time: t.toFormat(base.time.length > 5 ? "HH:mm:ss" : "HH:mm") },"en",{ayanamsa});
     const matches = unique.map((ev, i) => scoreEvent(chart, ev, moments[i]));
     candidates.push({
       date: t.toISODate()!,

@@ -3,7 +3,7 @@ import Link from "next/link";
 import ToolShell, { birthFromParams } from "@/components/views/ToolShell";
 import RudrakshaPanel from "@/components/RudrakshaPanel";
 import { calculateKundali } from "@/lib/astrology/kundali";
-import { toBirthQuery } from "@/lib/birthParams";
+import OpenChart from "@/components/OpenChart";
 import { languageAlternates } from "@/lib/i18n/locale";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HindiRudrakshaPage({ searchParams }: PageProps<"/hi/rudraksha">) {
-  const birth = birthFromParams(await searchParams);
+  const birth = await birthFromParams(await searchParams);
   const chart = birth ? calculateKundali(birth) : null;
   return (
     <ToolShell
@@ -30,9 +30,9 @@ export default async function HindiRudrakshaPage({ searchParams }: PageProps<"/h
           <RudrakshaPanel chart={JSON.parse(JSON.stringify(chart))} locale="hi" />
           <p className="mt-8 text-center text-sm text-muted">
             पूरा विश्लेषण अपनी{" "}
-            <Link href={`/kundali?${toBirthQuery(birth)}&tab=rudraksha`} className="font-semibold text-gold-bright hover:text-gold">
+            <OpenChart input={birth} tab="rudraksha" className="font-semibold text-gold-bright hover:text-gold">
               कुंडली
-            </Link>{" "}
+            </OpenChart>{" "}
             में देखें।
           </p>
         </>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useAnalysis } from "./AnalysisContext";
 import { inspectChart, type InspectionPick } from "@/lib/astrology/chartInspection";
 import type { KundaliChart } from "@/lib/astrology/types";
 import type { PlanetName, VargaKey } from "@/lib/astrology/constants";
@@ -29,7 +30,8 @@ export default function SelectedChartAnalysis({ chart, chartKey, selected, onPic
 }) {
   const [section, setSection] = useState("reading");
   const locale = useLocale(), L = pick(locale), n = (value: string) => term(locale, value);
-  const detail = useMemo(() => inspectChart(chart, chartKey, selected, at), [chart, chartKey, selected, at]);
+  const method=useAnalysis()?.aspectMethod;
+  const detail = useMemo(() => inspectChart(chart, chartKey, selected, at,method), [chart, chartKey, selected, at,method]);
   const { planet, house, natal } = detail;
   const strength = chart.shadbala.find(s => s.planet === (planet?.planet ?? detail.lord));
   const sun = chart.planets.find(p => p.planet === "Sun")!;

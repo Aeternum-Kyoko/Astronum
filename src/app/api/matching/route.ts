@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { AYANAMSAS } from "@/lib/astrology/ayanamsa";
 import { calculateKundali } from "@/lib/astrology/kundali";
 import { computePorutham } from "@/lib/astrology/porutham";
 import { compareManglik, computeGunaMilan, type CompatibilityResponse, type MatchPartner, type MatchResponse } from "@/lib/astrology/matching";
@@ -10,6 +11,7 @@ import type { KundaliChart } from "@/lib/astrology/types";
 
 // "boy"/"girl" are the classical Guna Milan roles; other relationship types treat them as first and second person.
 const bodySchema = z.object({
+  ayanamsa: z.enum(AYANAMSAS).default("lahiri"),
   boy: birthInputSchema,
   girl: birthInputSchema,
   type: z.enum(["marriage", "romance", "business", "friendship"]).default("marriage"),
@@ -40,8 +42,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const boy = calculateKundali(parsed.data.boy);
-    const girl = calculateKundali(parsed.data.girl);
+    const ayanamsa = parsed.data.ayanamsa;
+    const options = { ayanamsa, at: new Date() };
+    const boy = calculateKundali(parsed.data.boy, "en", options);
+    const girl = calculateKundali(parsed.data.girl, "en", options);
     if (parsed.data.type !== "marriage") {
       const body: CompatibilityResponse = {
         type: parsed.data.type,
@@ -49,7 +53,7 @@ export async function POST(req: NextRequest) {
         b: partner(girl),
         compatibility: computeCompatibility(parsed.data.type, boy, girl),
       };
-      return NextResponse.json(body);
+      return NextResponse.json({ ...body, ayanamsa });
     }
     const boyMoon = boy.planets.find((p) => p.planet === "Moon")!;
     const girlMoon = girl.planets.find((p) => p.planet === "Moon")!;
@@ -61,7 +65,7 @@ export async function POST(req: NextRequest) {
       porutham: computePorutham(boyMoon, girlMoon),
       deep: deepMatch(boy, girl),
     };
-    return NextResponse.json(body);
+    return NextResponse.json({ ...body, ayanamsa });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Could not calculate the match" },

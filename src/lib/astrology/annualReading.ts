@@ -30,11 +30,11 @@ export function annualReading(natal: KundaliChart, year: number, requestedAt?: D
   if (!Number.isInteger(year) || year < birthYear || year > 2100) throw new Error("Choose an annual year from the birth year through 2100.");
   const annual = computeVarshphal(natal.input, natal, year);
   const sun = natal.planets.find(p => p.planet === "Sun")!;
-  const end = solarReturn(sun.siderealLongitude, new Date(natal.utcDate), year + 1);
+  const end = solarReturn(sun.siderealLongitude, new Date(natal.utcDate), year + 1, natal.ayanamsaId);
   const at = requestedAt ?? annual.returnMoment;
   if (!Number.isFinite(at.getTime()) || at < annual.returnMoment || at >= end) throw new Error("The reading date must be within the selected solar-return year.");
   const chain = periodsAt(natal.dashas, at, 3);
-  const positions = natal.planets.map(p => { const lon = siderealLongitude(p.planet, at); return { planet: p.planet, signIndex: Math.floor(lon / 30), degree: lon % 30 }; });
+  const positions = natal.planets.map(p => { const lon = siderealLongitude(p.planet, at, natal.ayanamsaId); return { planet: p.planet, signIndex: Math.floor(lon / 30), degree: lon % 30 }; });
   const transits = positions.map(p => ({ ...p, sign: SIGNS[p.signIndex], houseFromLagna: ((p.signIndex - natal.ascendant.signIndex + 12) % 12) + 1, ...rawTransitModifiers(natal, p, positions) }));
   const periods = natal.dashas.flatMap(m => (m.subPeriods ?? []).map(a => ({ maha: m.lord, lord: a.lord, start: a.start, end: a.end })))
     .filter(p => new Date(p.end) > annual.returnMoment && new Date(p.start) < end);

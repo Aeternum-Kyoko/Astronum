@@ -1,10 +1,15 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { isValidElement, useState, type ReactNode } from "react";
 import { DateTime } from "luxon";
+import { researchHindi } from "@/lib/i18n/researchHindi";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { useAnalysis } from "./AnalysisContext";
 import "./research.css";
 
+function LocalText({ value }: { value: ReactNode }) {
+  const hi = useLocale() === "hi";
+  return hi && typeof value === "string" ? researchHindi(value) : value;
+}
 export function Research({
   children,
   kind,
@@ -33,8 +38,14 @@ export function Panel({
     <section className="research-panel">
       <header>
         <div>
-          <h3>{title}</h3>
-          {description && <p>{description}</p>}
+          <h3>
+            <LocalText value={title} />
+          </h3>
+          {description && (
+            <p>
+              <LocalText value={description} />
+            </p>
+          )}
         </div>
         {actions}
       </header>
@@ -51,9 +62,17 @@ export function Facts({
     <dl className="research-facts">
       {items.map((item) => (
         <div key={item.label}>
-          <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
-          {item.note && <small>{item.note}</small>}
+          <dt>
+            <LocalText value={item.label} />
+          </dt>
+          <dd>
+            <LocalText value={item.value} />
+          </dd>
+          {item.note && (
+            <small>
+              <LocalText value={item.note} />
+            </small>
+          )}
         </div>
       ))}
     </dl>
@@ -78,22 +97,94 @@ export function Tabs<T extends string>({
           key={item.key}
           aria-pressed={value === item.key}
           onClick={() => onChange(item.key)}
+          onKeyDown={(event) => {
+            const buttons = Array.from(
+              event.currentTarget.parentElement!.querySelectorAll("button"),
+            );
+            const index = buttons.indexOf(event.currentTarget);
+            const target: Record<string, number> = {
+              Home: 0,
+              End: buttons.length - 1,
+              ArrowLeft: (index + buttons.length - 1) % buttons.length,
+              ArrowRight: (index + 1) % buttons.length,
+            };
+            if (!Object.hasOwn(target, event.key)) return;
+            event.preventDefault();
+            buttons[target[event.key]].focus();
+            buttons[target[event.key]].click();
+          }}
         >
-          {item.label}
+          <LocalText value={item.label} />
         </button>
       ))}
     </div>
   );
 }
-export function Table({
-  caption,
-  columns,
-  rows,
-}: {
-  caption: string;
-  columns: string[];
-  rows: ReactNode[][];
-}) {
+type TableProps = { caption: string; columns: string[]; rows: ReactNode[][] };
+function cellText(node: ReactNode): string {
+  if (Array.isArray(node)) return node.map(cellText).join("");
+  if (isValidElement<{ children?: ReactNode }>(node))
+    return cellText(node.props.children);
+  return typeof node === "number" || typeof node === "string"
+    ? String(node)
+    : "";
+}
+export function Table(props: TableProps) {
+  return (
+    <DataTable key={props.caption + JSON.stringify(props.columns)} {...props} />
+  );
+}
+function DataTable(props: TableProps) {
+  const hi = useLocale() === "hi";
+  const caption = hi ? researchHindi(props.caption) : props.caption;
+  const columns = hi ? props.columns.map(researchHindi) : props.columns;
+  const rows = hi
+    ? props.rows.map((row) =>
+        row.map((cell) =>
+          typeof cell === "string" ? researchHindi(cell) : cell,
+        ),
+      )
+    : props.rows;
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
+  const [sort, setSort] = useState(0);
+  const searchable = rows.length > 10;
+  const needle = query.trim().toLocaleLowerCase();
+  const matches =
+    searchable && needle
+      ? rows.filter((row) =>
+          row.some((cell) =>
+            cellText(cell).toLocaleLowerCase().includes(needle),
+          ),
+        )
+      : rows;
+  const collator = new Intl.Collator(hi ? "hi" : "en", {
+    numeric: true,
+    sensitivity: "base",
+  });
+  const col = Math.abs(sort) - 1;
+  const ordered = sort
+    ? [...matches].sort((a, b) => {
+        const first = cellText(a[col]).trim(),
+          second = cellText(b[col]).trim();
+        const number = /^[+-]?\d+(?:\.\d+)?[%°]?$/;
+        return (
+          Math.sign(sort) *
+          (number.test(first) && number.test(second)
+            ? parseFloat(first) - parseFloat(second)
+            : collator.compare(first, second))
+        );
+      })
+    : matches;
+  const visible = all ? ordered : ordered.slice(0, 16);
+  const sortable = columns.map(
+    (_, i) =>
+      rows.length > 1 &&
+      rows.every((row) => {
+        const text = cellText(row[i]);
+        return text && !/\d{1,2}\s+[^\s\d]+\s+\d{4}/.test(text);
+      }),
+  );
   return (
     <div
       className="research-table"
@@ -101,35 +192,110 @@ export function Table({
       role="region"
       aria-label={caption}
     >
+      <div className="study-filter">
+        <strong>{caption}</strong>
+        {searchable && (
+          <>
+            <input
+              type="search"
+              aria-label={hi ? "सारणी में खोजें" : "Filter " + caption}
+              placeholder={hi ? "सारणी में खोजें" : "Filter table"}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <span role="status">
+              {visible.length} / {matches.length}
+            </span>
+            {matches.length > 16 && (
+              <button type="button" onClick={() => setAll(!all)}>
+                {all
+                  ? hi
+                    ? "कम दिखाएँ"
+                    : "Show fewer"
+                  : hi
+                    ? "सभी दिखाएँ"
+                    : "Show all"}
+              </button>
+            )}
+          </>
+        )}
+        {(query || sort !== 0) && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setSort(0);
+              setAll(false);
+            }}
+          >
+            {hi ? "रीसेट" : "Reset"}
+          </button>
+        )}
+      </div>
       <table>
-        <caption>{caption}</caption>
+        <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
             {columns.map((c, i) => (
-              <th key={i} scope="col">
-                {c}
+              <th
+                key={i}
+                scope="col"
+                aria-sort={
+                  col === i
+                    ? sort > 0
+                      ? "ascending"
+                      : "descending"
+                    : undefined
+                }
+              >
+                {sortable[i] ? (
+                  <button
+                    className="sort-field"
+                    type="button"
+                    onClick={() =>
+                      setSort(col !== i ? i + 1 : sort > 0 ? -sort : 0)
+                    }
+                  >
+                    {c}{" "}
+                    <span aria-hidden="true">
+                      {col !== i ? "↕" : sort > 0 ? "↑" : "↓"}
+                    </span>
+                  </button>
+                ) : (
+                  c
+                )}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, i) => (
-            <tr key={i}>
+          {visible.map((row) => (
+            <tr key={rows.indexOf(row)}>
               {row.map((cell, j) =>
                 j === 0 ? (
                   <th key={j} scope="row">
                     {cell}
                   </th>
                 ) : (
-                  <td key={j}>{cell ?? "—"}</td>
+                  <td key={j} data-column={columns[j]}>
+                    {cell ?? "—"}
+                  </td>
                 ),
               )}
             </tr>
           ))}
         </tbody>
       </table>
-      {!rows.length && (
-        <p className="research-empty">No matching rows in this selection.</p>
+      {!matches.length && (
+        <p className="research-empty">
+          {needle
+            ? hi
+              ? "कोई पंक्ति नहीं मिली।"
+              : "No matching rows."
+            : hi
+              ? "इस चयन के लिए कोई परिणाम नहीं है।"
+              : "No results for this selection."}
+        </p>
       )}
     </div>
   );
@@ -145,7 +311,9 @@ export function Disclosure({
 }) {
   return (
     <details className="research-disclosure" open={open}>
-      <summary>{title}</summary>
+      <summary>
+        <LocalText value={title} />
+      </summary>
       <div>{children}</div>
     </details>
   );
@@ -154,7 +322,9 @@ export function Notes({ items }: { items: readonly string[] }) {
   return (
     <ul className="research-notes">
       {items.map((text, i) => (
-        <li key={i}>{text}</li>
+        <li key={i}>
+          <LocalText value={text} />
+        </li>
       ))}
     </ul>
   );
@@ -166,7 +336,7 @@ export function Empty({
 }) {
   return (
     <div className="research-empty" role="status">
-      {text}
+      <LocalText value={text} />
     </div>
   );
 }
@@ -185,16 +355,26 @@ export function Meter({
   return (
     <div className="research-meter">
       <div>
-        <strong>{label}</strong>
+        <strong>
+          <LocalText value={label} />
+        </strong>
         <span>
           {value.toFixed(1)}
           {max === 100 ? " / 100" : ""}
         </span>
       </div>
-      <div className="research-meter-track" aria-hidden="true">
+      <div
+        className="research-meter-track"
+        data-minimum={max !== 100 || undefined}
+        aria-hidden="true"
+      >
         <i style={{ width: `${percent}%` }} />
       </div>
-      {note && <p>{note}</p>}
+      {note && (
+        <p>
+          <LocalText value={note} />
+        </p>
+      )}
     </div>
   );
 }
@@ -224,7 +404,9 @@ export function EvidenceList({
     <ul className="research-evidence">
       {items.map((item, i) => (
         <li key={i}>
-          <p>{item.text}</p>
+          <p>
+            <LocalText value={item.text} />
+          </p>
           <span>
             {item.source}
             {item.points !== undefined

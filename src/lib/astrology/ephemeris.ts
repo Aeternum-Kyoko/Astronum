@@ -1,5 +1,5 @@
 import * as Astronomy from "astronomy-engine";
-import { lahiriAyanamsa, normalizeDegrees } from "./ayanamsa";
+import { ayanamsaDegrees, normalizeDegrees, type Ayanamsa } from "./ayanamsa";
 
 const TROPICAL_BODIES = {
   Sun: Astronomy.Body.Sun,
@@ -127,9 +127,9 @@ export function meridianAndObliquity(date: Date, longitude: number): { ramc: num
   return { ramc: normalizeDegrees((greenwichSiderealHours + longitude / 15) * 15), obliquity: trueObliquity };
 }
 
-/** Sidereal (Lahiri) longitudes of just the Sun and Moon — the cheap subset Panchang calculations need, often many times over. */
-export function siderealSunMoon(date: Date): { sun: number; moon: number } {
-  const ayanamsa = lahiriAyanamsa(date);
+/** Sidereal longitudes of just the Sun and Moon — the cheap subset Panchang calculations need, often many times over. */
+export function siderealSunMoon(date: Date, convention: Ayanamsa = "lahiri"): { sun: number; moon: number } {
+  const ayanamsa = ayanamsaDegrees(date, convention);
   return {
     sun: normalizeDegrees(tropicalLongitude(Astronomy.Body.Sun, date) - ayanamsa),
     moon: normalizeDegrees(tropicalLongitude(Astronomy.Body.Moon, date) - ayanamsa),
@@ -155,13 +155,13 @@ export function nextRiseSet(
 
 export type TransitBody = keyof typeof TROPICAL_BODIES | "Rahu" | "Ketu";
 
-/** Sidereal (Lahiri) longitude of one body — much cheaper than computeRawPositions when scanning dates. */
-export function siderealLongitude(body: TransitBody, date: Date): number {
+/** Sidereal longitude of one body — much cheaper than computeRawPositions when scanning dates. */
+export function siderealLongitude(body: TransitBody, date: Date, convention: Ayanamsa = "lahiri"): number {
   const tropical =
     body === "Rahu"
       ? meanLunarNodeLongitude(date)
       : body === "Ketu"
         ? normalizeDegrees(meanLunarNodeLongitude(date) + 180)
         : tropicalLongitude(TROPICAL_BODIES[body], date);
-  return normalizeDegrees(tropical - lahiriAyanamsa(date));
+  return normalizeDegrees(tropical - ayanamsaDegrees(date, convention));
 }

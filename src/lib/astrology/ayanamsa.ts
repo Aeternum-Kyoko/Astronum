@@ -33,6 +33,23 @@ function generalPrecessionArcsec(T: number): number {
  * chart placement.
  */
 export function lahiriAyanamsa(date: Date): number {
+  return LAHIRI_AT_J2000 + precessionDegrees(date);
+}
+
+function precessionDegrees(date: Date): number {
   const T = (date.getTime() - Date.UTC(2000, 0, 1, 12, 0, 0)) / MS_PER_DAY / 36525;
-  return LAHIRI_AT_J2000 + generalPrecessionArcsec(T) / 3600;
+  return generalPrecessionArcsec(T) / 3600;
+}
+
+export const AYANAMSAS = ["lahiri", "raman", "krishnamurti"] as const;
+export type Ayanamsa = (typeof AYANAMSAS)[number];
+
+// Raman and Krishnamurti anchors are the Swiss Ephemeris definitions at JD 2415020.
+// All three modes use this app's IAU 2006 longitude precession model.
+const J1900 = new Date(Date.UTC(1899, 11, 31, 12));
+const J1900_OFFSETS = { raman: 21.01444, krishnamurti: 22.363889 };
+
+export function ayanamsaDegrees(date: Date, convention: Ayanamsa): number {
+  if (convention === "lahiri") return lahiriAyanamsa(date);
+  return J1900_OFFSETS[convention] + precessionDegrees(date) - precessionDegrees(J1900);
 }

@@ -1,9 +1,9 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 
-/** A 1080×1350 share card for a kundli matching result. Values come from the query; nothing is stored. */
-export async function GET(req: NextRequest) {
-  const q = req.nextUrl.searchParams;
+/** Render the card on request without putting names in the URL. */
+export async function POST(req:NextRequest){
+  const q=new URLSearchParams(await req.text());
   const a = (q.get("a") ?? "Partner A").slice(0, 30);
   const b = (q.get("b") ?? "Partner B").slice(0, 30);
   const score = Math.max(0, Math.min(36, Number(q.get("score")) || 0));

@@ -1,14 +1,17 @@
 "use client";
 
-import Link from "next/link";
+import {useRouter} from "next/navigation";
+import {useRef} from "react";
 import { useMemo, useState } from "react";
 import DatePicker from "@/components/DatePicker";
-import { bhagyank, isValidBirthDate, loShuCounts, mobileNumerology, moolank, nameNumber, nameSuggestions, NUMBER_MEANINGS } from "@/lib/numerology";
+import { isValidBirthDate, loShuCounts, mobileNumerology, nameNumber, nameSuggestions, NUMBER_MEANINGS } from "@/lib/numerology";
 import { numerologyProfile } from "@/lib/numerologyProfile";
 
 type Profile = { name: string; birthName: string; date: string };
 
 export default function NumerologyCalculator() {
+  const router=useRouter();
+  const reading=useRef<HTMLDivElement>(null);
   const [name, setName] = useState("");
   const [birthName, setBirthName] = useState("");
   const [date, setDate] = useState("");
@@ -28,6 +31,7 @@ export default function NumerologyCalculator() {
       return;
     }
     setError(null);
+    requestAnimationFrame(()=>{reading.current?.focus({preventScroll:true});reading.current?.scrollIntoView({block:"start"})});
     setProfile({ name: name.trim(), birthName: (birthName.trim() || name.trim()), date });
   }
 
@@ -47,7 +51,7 @@ export default function NumerologyCalculator() {
     </form>
     {error && <p role="alert" className="mt-4 rounded-xl border border-rose/30 bg-rose/5 px-4 py-3 text-sm text-rose">{error}</p>}
 
-    {profile && result && suggestions && <div className="mt-8 space-y-7">
+    {profile && result && suggestions && <div ref={reading} tabIndex={-1} className="mt-8 scroll-mt-24 space-y-7">
       <div className="card-edge flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4"><div><p className="font-semibold text-cream">{mode === "user" ? "Personal reading" : "Astrologer workspace"}</p><p className="text-xs text-muted">{profile.name} · {profile.date}</p></div><div className="flex gap-1 rounded-full border border-border p-1"><Toggle active={mode==="user"} onClick={()=>setMode("user")}>User</Toggle><Toggle active={mode==="astrologer"} onClick={()=>setMode("astrologer")}>Astrologer</Toggle></div></div>
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold text-cream">Your numerology profile</h2><p className="mt-1 max-w-2xl text-sm text-muted">Read each number through its named tradition. These symbolic systems use different letter and date rules.</p></div><div className="flex rounded-full border border-border p-1"><Toggle active={view==="indian"} onClick={()=>setView("indian")}>Indian · Chaldean</Toggle><Toggle active={view==="western"} onClick={()=>setView("western")}>Western · Pythagorean</Toggle></div></div>
 
@@ -65,7 +69,7 @@ export default function NumerologyCalculator() {
       </>}
 
       {mode === "astrologer" && <details className="card-edge rounded-2xl p-5"><summary className="cursor-pointer font-semibold text-cream">Calculation conventions and evidence</summary><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted"><li>Indian view: birth-day root, all-date-digit root and Chaldean A=1/I=1 through F=8 mapping.</li><li>Western view: repeating Pythagorean letter values; vowel/consonant split follows the selected Y convention.</li><li>Personal cycles use calendar-year digits and the selected calendar month/day.</li><li>Lo Shu count source: shared grid calculation, with date digits and optional Driver/Conductor method on the detailed grid page.</li></ul></details>}
-      <section className="card-edge rounded-2xl p-5"><h3 className="font-semibold text-cream">Lo Shu grid</h3><p className="mt-1 text-sm text-muted">The shared grid engine counts each birth-date digit, with an optional Indian Driver/Conductor method.</p><div className="mt-3 grid grid-cols-3 gap-1 sm:w-fit">{[4,9,2,3,5,7,8,1,6].map(n=><div key={n} className="flex h-16 w-16 items-center justify-center rounded-lg border border-border/70 text-center"><span className="font-display text-lg text-gold-bright">{loShuCounts(profile.date)[n] ? String(n).repeat(loShuCounts(profile.date)[n]) : "·"}</span></div>)}</div><Link href={`/lo-shu?date=${profile.date}&name=${encodeURIComponent(profile.name)}`} className="mt-3 inline-block text-sm font-semibold text-gold-bright">Open the interactive Lo Shu reading</Link></section>
+      <section className="card-edge rounded-2xl p-5"><h3 className="font-semibold text-cream">Lo Shu grid</h3><p className="mt-1 text-sm text-muted">The shared grid engine counts each birth-date digit, with an optional Indian Driver/Conductor method.</p><div className="mt-3 grid grid-cols-3 gap-1 sm:w-fit">{[4,9,2,3,5,7,8,1,6].map(n=><div key={n} className="flex h-16 w-16 items-center justify-center rounded-lg border border-border/70 text-center"><span className="font-display text-lg text-gold-bright">{loShuCounts(profile.date)[n] ? String(n).repeat(loShuCounts(profile.date)[n]) : "·"}</span></div>)}</div><button type="button" onClick={()=>{try{const id=crypto.randomUUID();sessionStorage.setItem("lo-shu:"+id,JSON.stringify({date:profile.date,name:profile.name,gender:""}));router.push("/lo-shu?entry="+id)}catch{setError("Allow tab storage to open the grid.")}}} className="mt-3 inline-block text-sm font-semibold text-gold-bright">Open the interactive Lo Shu reading</button></section>
       <section className="card-edge rounded-2xl p-5"><h3 className="font-semibold text-cream">Mobile number</h3><label className="mt-3 block max-w-sm"><span className="mb-1.5 block text-xs font-semibold text-muted">10 digits · checked only in this browser</span><input value={phone} onChange={e=>{setPhone(e.target.value);setPhoneError(null)}} inputMode="numeric" autoComplete="off" className="input"/></label>{phoneError&&<p role="alert" className="mt-2 text-sm text-rose">{phoneError}</p>}{mobile&&<div className="mt-3"><p className="font-semibold text-gold-bright">{mobile.verdict} · {mobile.digit} ({NUMBER_MEANINGS[mobile.digit].planet})</p><ul className="mt-1 space-y-1 text-sm text-muted">{mobile.notes.map(note=><li key={note}>{note}</li>)}</ul></div>}<button type="button" onClick={()=>{try{mobileNumerology(phone,profile.date);setPhoneError(null)}catch(e){setPhoneError(e instanceof Error?e.message:"Enter a valid 10-digit mobile number.")}}} className="mt-3 rounded-full border border-border px-4 py-2 text-xs font-semibold text-cream">Check number</button></section>
       <p className="text-center text-xs text-muted">Numerology is a cultural and spiritual practice. Readings are reflective interpretations, not scientifically validated personality or outcome measurements.</p>
     </div>}

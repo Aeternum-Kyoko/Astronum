@@ -1,3 +1,4 @@
+import { FlowerLotusIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { type NavItem } from "@/lib/nav";
 import { localizeHref, type Locale } from "@/lib/i18n/locale";
@@ -33,11 +34,11 @@ export default function Footer({ locale }: { locale: Locale }) {
   const label = (i: NavItem) => (locale === "hi" && i.labelHi) || i.label;
 
   return (
-    <footer className="relative overflow-hidden border-t border-border/60 bg-ink-deep">
+    <footer className="manuscript-footer relative overflow-hidden border-t border-border/60 bg-ink-deep">
       <div className="relative mx-auto max-w-6xl px-5 py-12">
         <div className="grid gap-10 md:grid-cols-4">
           <div>
-            <p className="font-display text-lg font-semibold text-cream">Astronum</p>
+            <p className="font-display text-lg font-semibold text-cream"><FlowerLotusIcon className="manuscript-lotus mr-2 inline-block align-text-bottom" weight="duotone" size={22} aria-hidden="true" />Astronum</p>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">{t.footerTagline}</p>
           </div>
 
@@ -52,9 +53,9 @@ export default function Footer({ locale }: { locale: Locale }) {
 
         <div className="mt-10 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent" />
         <nav aria-label="Legal" className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted">
-          {LEGAL.map((l) => (
+          {LEGAL.map((l,i) => (
             <Link key={l.href} href={localizeHref(locale, l.href)} className="hover:text-cream">
-              {l.label}
+              {locale==="hi"?["गोपनीयता","शर्तें","धनवापसी","संपर्क"][i]:l.label}
             </Link>
           ))}
         </nav>

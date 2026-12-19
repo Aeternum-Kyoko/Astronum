@@ -1,3 +1,4 @@
+import {AYANAMSAS} from "@/lib/astrology/ayanamsa";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { birthInputSchema } from "@/lib/birthSchema";
@@ -5,7 +6,7 @@ import { checkRateLimit } from "@/lib/rateLimit";
 import { EVENT_CONFIDENCES, EVENT_KEYS, EVENT_PRECISIONS, rectify, type EventKind } from "@/lib/astrology/rectification";
 
 const schema = z.object({
-  birth: birthInputSchema,
+  birth: birthInputSchema,ayanamsa:z.enum(AYANAMSAS).optional(),
   window: z.union([z.literal(0), z.literal(15), z.literal(30), z.literal(60), z.literal(120)]),
   events: z
     .array(z.object({
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
   if (invalidChronology) return NextResponse.json({ error: "Every event must be after the birth date; month- and year-only events must be in a later month or year." }, { status: 400 });
 
   try {
-    const result = rectify(birth, window, events);
+    const result = rectify(birth, window, events,1,parsed.data.ayanamsa);
     // The full minute-by-minute list is only needed for the score strip; send its scores, and details for the top runs.
     return NextResponse.json({
       runs: result.runs.slice(0, 8),

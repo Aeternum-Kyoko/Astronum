@@ -1,6 +1,6 @@
 import { DateTime } from "luxon";
 import { PLANETS, SIGNS, NAKSHATRAS, SignName, PlanetName } from "./constants";
-import { lahiriAyanamsa, normalizeDegrees } from "./ayanamsa";
+import { ayanamsaDegrees, normalizeDegrees, type Ayanamsa } from "./ayanamsa";
 import {
   computeRawPositions,
   computeAscendantAndMidheaven,
@@ -125,8 +125,9 @@ function computeSadeSati(
   natalMoonSignIndex: number,
   transitDate: Date,
   locale: Locale,
+  convention: Ayanamsa,
 ): SadeSatiStatus {
-  const ayanamsa = lahiriAyanamsa(transitDate);
+  const ayanamsa = ayanamsaDegrees(transitDate, convention);
   const raw = computeRawPositions(transitDate);
   const saturnSidereal = normalizeDegrees(
     raw.tropicalLongitudes.Saturn - ayanamsa,
@@ -231,6 +232,7 @@ function computeDashaTree(
 export function calculateKundali(
   input: BirthInput,
   locale: Locale = "en",
+  { ayanamsa: convention = "lahiri", at: now = new Date(), resolvedInstant }: { ayanamsa?: Ayanamsa; at?: Date; resolvedInstant?: Date } = {},
 ): KundaliChart {
   const local = DateTime.fromISO(`${input.date}T${input.time}`, {
     zone: input.timezone,
@@ -240,9 +242,9 @@ export function calculateKundali(
       `Invalid birth date/time/timezone: ${local.invalidReason} ${local.invalidExplanation ?? ""}`,
     );
   }
-  const utcDate = local.toJSDate();
+  const utcDate = resolvedInstant ?? local.toJSDate();
 
-  const ayanamsa = lahiriAyanamsa(utcDate);
+  const ayanamsa = ayanamsaDegrees(utcDate, convention);
   const raw = computeRawPositions(utcDate);
   const { ascendant: ascTropical, midheaven: mcTropical } =
     computeAscendantAndMidheaven(utcDate, input.latitude, input.longitude);
@@ -295,7 +297,6 @@ export function calculateKundali(
   });
 
   const moon = planets.find((p) => p.planet === "Moon")!;
-  const now = new Date();
   const {
     mahadashas,
     currentDasha,
@@ -323,7 +324,7 @@ export function calculateKundali(
     input.latitude,
     input.longitude,
   );
-  const sadeSati = computeSadeSati(moon.signIndex, now, locale);
+  const sadeSati = computeSadeSati(moon.signIndex, now, locale, convention);
   const bhavas = sripatiBhavas(ascSidereal, mcSidereal);
   const chalitHouses = planets.map((p) => ({
     planet: p.planet,
@@ -345,6 +346,7 @@ export function calculateKundali(
     divisionalCharts,
     houseLords,
     ayanamsa,
+    ayanamsaId: convention,
     dashas: mahadashas,
     currentDasha,
     currentAntardasha,

@@ -293,10 +293,10 @@ export function lifeTimeline(
   const end = birth + maxAge * YEAR_MS;
   for (const planet of ["Jupiter", "Saturn", "Rahu"] as const) {
     const natal = P.get(planet)!.signIndex;
-    let prev = Math.floor(siderealLongitude(planet, new Date(birth)) / 30);
+    let prev = Math.floor(siderealLongitude(planet, new Date(birth), chart.ayanamsaId) / 30);
     let count = 0;
     for (let t = birth + 30 * 86400_000; t < end; t += 15 * 86400_000) {
-      const sign = Math.floor(siderealLongitude(planet, new Date(t)) / 30);
+      const sign = Math.floor(siderealLongitude(planet, new Date(t), chart.ayanamsaId) / 30);
       if (sign === natal && prev !== natal && (t - birth) / YEAR_MS > 5) {
         const a = (t - birth) / YEAR_MS;
         const last = milestones
@@ -323,6 +323,7 @@ export function lifeTimeline(
     moon.signIndex,
     new Date(birth),
     new Date(end),
+    chart.ayanamsaId,
   )) {
     if (c.kind !== "Sade Sati") continue;
     milestones.push({

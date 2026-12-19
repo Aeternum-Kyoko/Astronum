@@ -73,3 +73,24 @@ npx prisma migrate dev --config prisma7.config.ts --name describe_change
 - User sessions are signed cookies (30 days) carrying a session version; a password reset bumps it and signs the
   account out everywhere. Rotate `SESSION_SECRET` to invalidate every session at once.
 - Login rate limiting is in-memory, per server process. Back it with a shared store before running multiple instances.
+
+## Configurable astrology API
+
+- `GET /api/astrology` lists the supported ayanamsas, systems and calculation conventions.
+- `POST /api/astrology` accepts `{ birth, settings?, at?, locale? }` or `{ chartId, settings?, at?, locale? }`. Access by chart ID requires the owner's session. Set an explicit ISO timestamp with offset for repeatable transit and dasha results.
+- Settings use independent `ayanamsa` and `systems` fields. The defaults are `lahiri` and `["parashari"]`. An empty systems list returns the base chart and transit geometry. A second convention for the same chart can be inspected with a request override.
+- Send `settings` with `POST /api/charts`, or update them with `PATCH /api/charts/:id`. Existing saved charts inherit the defaults and retain an unassessed birth time unless accuracy was recorded.
+- Raman and Krishnamurti use published epoch anchors and this app's IAU 2006 precession polynomial. KP reports use the existing KP-specific offset and Placidus method. System outputs represent traditional astrology rules.
+
+The frontend can also pass the chosen `ayanamsa` to these endpoints:
+
+| Endpoint | Parameters |
+| --- | --- |
+| `POST /api/matching` | `boy`, `girl`, optional `type` and `ayanamsa` |
+| `GET /api/panchang` | `date`, `latitude`, `longitude`, `timezone`, optional `ayanamsa` |
+| `POST /api/kundali/annual` | `birth`, `year`, optional `at` and `ayanamsa` |
+| `POST /api/kundali/sections` | `birth`, `sections`, optional `at`, `locale` and `ayanamsa` |
+| `POST /api/kundali/pdf` | `birth`, optional `at` and `ayanamsa`. Returns the full report as a PDF. |
+| `POST /api/astrology/compare` | `birth`, optional `at`. Compares all three ayanamsas. |
+
+Module toggles apply to `POST /api/astrology`. The specialized routes return their own defined outputs. The legacy PDF GET route also supports the ayanamsa query parameter.

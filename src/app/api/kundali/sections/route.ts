@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { AYANAMSAS } from "@/lib/astrology/ayanamsa";
 import { calculateKundali } from "@/lib/astrology/kundali";
 import {
   buildSections,
@@ -10,6 +11,7 @@ import { birthInputSchema } from "@/lib/birthSchema";
 
 const schema = z.object({
   birth: birthInputSchema,
+  ayanamsa: z.enum(AYANAMSAS).default("lahiri"),
   locale: z.enum(["en", "hi"]).optional(),
   at: z.string().datetime({ offset: true }).optional(),
   sections: z
@@ -30,12 +32,15 @@ export async function POST(req: NextRequest) {
     );
   try {
     const locale = parsed.data.locale ?? "en";
-    const chart = calculateKundali(parsed.data.birth, locale);
+    const at = parsed.data.at ? new Date(parsed.data.at) : new Date();
+    const { ayanamsa } = parsed.data;
+    const chart = calculateKundali(parsed.data.birth, locale, { at, ayanamsa });
     return NextResponse.json({
+      ayanamsa,
       sections: buildSections(
         chart,
         parsed.data.sections,
-        parsed.data.at ? new Date(parsed.data.at) : new Date(),
+        at,
         locale,
       ),
     });

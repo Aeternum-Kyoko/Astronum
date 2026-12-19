@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocale } from "@/lib/i18n/LocaleContext";
+import DashaDesk from "./kundli/DashaDesk";
+import { periodsAt } from "@/lib/astrology/dashaTree";
+import { useAnalysis } from "./kundli/AnalysisContext";
 import { pick } from "@/lib/i18n/ui";
 import { term } from "@/lib/i18n/terms";
 import SaveChartButton from "@/components/SaveChartButton";
-import { toBirthQuery } from "@/lib/birthParams";
+import {DeskActions} from "./kundli/DeskActions";
 import type { KundaliChart } from "@/lib/astrology/types";
 
 const dmsText = (deg: number) => `${Math.floor(deg)}°${String(Math.floor((deg % 1) * 60)).padStart(2, "0")}′`;
@@ -25,10 +28,39 @@ function formatTime(hhmm: string) {
  */
 export default function KundliHeader({ chart, onEdit }: { chart: KundaliChart; onEdit: () => void }) {
   const locale = useLocale(); const L = pick(locale);
+  const a=useAnalysis()!;
   const { name, date, time, place } = chart.input;
   const moon = chart.planets.find((p) => p.planet === "Moon")!;
-  return <div className="obs-profile-bar print:hidden"><details><summary>{L("Birth details", "जन्म विवरण")}<span>{formatDate(date,locale)} · {formatTime(time)} · {place.split(",")[0]}</span></summary><div><strong>{name}</strong><p>{formatDate(date,locale)} · {formatTime(time)} · {place}</p><p>{L("Lagna", "लग्न")}: {term(locale,chart.ascendant.sign)} {dmsText(chart.ascendant.degreeInSign)} · {L("Moon", "चंद्र")}: {term(locale,moon.sign)} · Lahiri {chart.ayanamsa.toFixed(2)}°</p><button type="button" onClick={onEdit}>{L("Edit birth details", "जन्म विवरण बदलें")}</button></div></details><div className="obs-profile-actions"><button type="button" onClick={onEdit} className="rounded-full border border-border px-3 py-2 text-xs text-gold-bright">{L("Edit / New Kundli", "बदलें / नई कुंडली")}</button><SaveChartButton input={chart.input}/><a href={`/api/kundali/pdf?${toBirthQuery(chart.input)}`} onClick={event=>{const selected=new URLSearchParams(window.location.search);const url=new URL(event.currentTarget.href);for(const key of ["analysisDate","analysisTime"]){const value=selected.get(key);if(value)url.searchParams.set(key,value);}event.currentTarget.href=url.toString();}}>{L("PDF", "PDF")}</a><ActionsMenu onEdit={onEdit}/></div></div>;
+  return <div className="obs-profile-bar print:hidden"><details><summary>{L("Birth details", "जन्म विवरण")}<span>{formatDate(date,locale)} · {formatTime(time)} · {place.split(",")[0]}</span></summary><div><strong>{name}</strong><p>{formatDate(date,locale)} · {formatTime(time)} · {place}</p><p>{L("Lagna", "लग्न")}: {term(locale,chart.ascendant.sign)} {dmsText(chart.ascendant.degreeInSign)} · {L("Moon", "चंद्र")}: {term(locale,moon.sign)} · {a.ayanamsa} {chart.ayanamsa.toFixed(2)}°</p><button type="button" onClick={onEdit}>{L("Edit birth details", "जन्म विवरण बदलें")}</button></div></details><DeskActions chart={chart}/><HeaderDasha chart={chart} /><div className="obs-profile-actions"><button type="button" onClick={onEdit} className="rounded-full border border-border px-3 py-2 text-xs text-gold-bright">{L("Edit / New Kundli", "बदलें / नई कुंडली")}</button><SaveChartButton key={[a.ayanamsa,a.aspectMethod,a.style,a.houseView??"whole"].join(":")} input={chart.input} settings={{ayanamsa:a.ayanamsa,systems:[a.aspectMethod],style:a.style,houses:a.houseView??"whole"}}/><DeskActions chart={chart} pdf/><ActionsMenu onEdit={onEdit}/></div></div>;
 
+}
+
+function HeaderDasha({ chart }: { chart: KundaliChart }) {
+  const locale = useLocale();
+  const L = pick(locale);
+  const analysis = useAnalysis()!;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const chain = periodsAt(chart.dashas, analysis.at);
+  return <div className="obs-profile-dasha">
+    <button type="button" className="dasha-trigger" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      <span>{L("Vimshottari dasha", "विंशोत्तरी दशा")}</span>
+      <strong>{chain.length ? chain.map((period,i) => <span key={i}>{i>0 && <i aria-hidden> › </i>}{term(locale,period.lord)}</span>) : L("Outside chart coverage", "गणना अवधि से बाहर")}</strong>
+      <span className="dasha-trigger-arrow" aria-hidden="true">↗</span>
+    </button>
+    <dialog ref={dialog} className="header-dasha-dialog" aria-labelledby={titleId}
+      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+      <div className="header-dasha-panel">
+        <header>
+          <div>
+            <h2 id={titleId}>{L("Vimshottari dasha", "विंशोत्तरी दशा")}</h2>
+          </div>
+          <button type="button" autoFocus aria-label={L("Close dasha details","बंद करें")} onClick={()=>dialog.current?.close()}>×</button>
+        </header>
+        <DashaDesk chart={chart}/>
+      </div>
+    </dialog>
+  </div>;
 }
 
 function ActionsMenu({ onEdit }: { onEdit: () => void }) {
@@ -80,7 +112,7 @@ function ActionsMenu({ onEdit }: { onEdit: () => void }) {
       {open && (
         <div className="card-glass shadow-floating absolute right-0 z-30 mt-2 w-52 rounded-2xl p-1.5">
           <button type="button" className={item} onClick={copy}>
-            {copyError ? L("Copy failed — try again", "कॉपी नहीं हुआ — पुनः प्रयास करें") : copied ? L("Link copied","लिंक कॉपी हुआ") : L("Copy link","लिंक कॉपी करें")}
+            {copyError ? L("Copy failed — try again", "कॉपी नहीं हुआ — पुनः प्रयास करें") : copied ? L("Link copied","लिंक कॉपी हुआ") : L("Copy tab-only link","इसी टैब का लिंक कॉपी करें")}
           </button>
           <button
             type="button"
@@ -107,3 +139,4 @@ function ActionsMenu({ onEdit }: { onEdit: () => void }) {
     </div>
   );
 }
+

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { birthInputSchema } from "@/lib/birthSchema";
 import { getCurrentUser } from "@/lib/currentUser";
+import { astrologySettingsSchema, readAstrologySettings } from "@/lib/astrology/settings";
 import { RELATIONS } from "@/lib/relations";
 
 const MAX_CHARTS_PER_USER = 50;
@@ -15,6 +16,8 @@ const chartFields = {
   latitude: true,
   longitude: true,
   timezone: true,
+  timeAccuracy: true,
+  astrologySettings: true,
   relation: true,
   isDefault: true,
   createdAt: true,
@@ -28,7 +31,7 @@ export async function GET() {
     orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }],
     select: chartFields,
   });
-  return NextResponse.json({ charts });
+  return NextResponse.json({ charts: charts.map(({ astrologySettings, ...chart }) => ({ ...chart, settings: readAstrologySettings(astrologySettings) })) });
 }
 
 export async function POST(req: NextRequest) {
@@ -41,24 +44,40 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
   }
-  // Account profiles store birth coordinates/time. Reliability metadata remains in
-  // the chart URL/device snapshot; an account profile without it is shown as unassessed.
-  const { name, date, time, place, latitude, longitude, timezone } = parsed.data;
-  const birth = { name, date, time, place, latitude, longitude, timezone };
+  const settings = astrologySettingsSchema.optional().safeParse(body?.settings);
+  if (!settings.success) {
+    return NextResponse.json({ error: "Invalid astrology settings." }, { status: 400 });
+  }
+  const birth = parsed.data;
+  const astrologySettings = settings.data ? JSON.stringify(settings.data) : null;
 
-  // Saving the same birth details twice is a no-op rather than a duplicate.
-  const existing = await prisma.savedChart.findFirst({
-    where: { userId: user.id, name: birth.name, date: birth.date, time: birth.time, latitude: birth.latitude, longitude: birth.longitude },
-    select: chartFields,
+  const result = await prisma.$transaction(async (db) => {
+    const userId = user.id;
+    const existing = await db.savedChart.findFirst({
+      where: {
+        userId, name: birth.name, date: birth.date, time: birth.time,
+        latitude: birth.latitude, longitude: birth.longitude, timezone: birth.timezone,
+        timeAccuracy: birth.timeAccuracy ?? null, astrologySettings,
+      },
+      select: chartFields,
+    });
+    if (existing) return { chart: existing, alreadySaved: true };
+
+    if ((await db.savedChart.count({ where: { userId } })) >= MAX_CHARTS_PER_USER) return null;
+    const isDefault = (await db.savedChart.count({ where: { userId, isDefault: true } })) === 0;
+    const chart = await db.savedChart.create({
+      data: { ...birth, astrologySettings, relation, isDefault, userId },
+      select: chartFields,
+    });
+    return { chart, alreadySaved: false };
   });
-  if (existing) return NextResponse.json({ chart: existing, alreadySaved: true });
 
-  if ((await prisma.savedChart.count({ where: { userId: user.id } })) >= MAX_CHARTS_PER_USER) {
+  if (!result) {
     return NextResponse.json({ error: `You can save up to ${MAX_CHARTS_PER_USER} charts. Delete one to make room.` }, { status: 409 });
   }
-
-  // The first chart someone saves becomes their default profile.
-  const isDefault = (await prisma.savedChart.count({ where: { userId: user.id, isDefault: true } })) === 0;
-  const chart = await prisma.savedChart.create({ data: { ...birth, relation, isDefault, userId: user.id }, select: chartFields });
-  return NextResponse.json({ chart }, { status: 201 });
+  const { astrologySettings: persistedSettings, ...chart } = result.chart;
+  return NextResponse.json({
+    chart: { ...chart, settings: readAstrologySettings(persistedSettings) },
+    ...(result.alreadySaved && { alreadySaved: true }),
+  }, { status: result.alreadySaved ? 200 : 201 });
 }

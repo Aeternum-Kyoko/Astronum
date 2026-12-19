@@ -3,7 +3,7 @@ import Link from "next/link";
 import ToolShell, { birthFromParams } from "@/components/views/ToolShell";
 import RudrakshaPanel from "@/components/RudrakshaPanel";
 import { calculateKundali } from "@/lib/astrology/kundali";
-import { toBirthQuery } from "@/lib/birthParams";
+import OpenChart from "@/components/OpenChart";
 
 export const metadata: Metadata = {
   title: "Rudraksha by Kundli — Which Mukhi Suits You and Why",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RudrakshaPage({ searchParams }: PageProps<"/rudraksha">) {
-  const birth = birthFromParams(await searchParams);
+  const birth = await birthFromParams(await searchParams);
   const chart = birth ? calculateKundali(birth) : null;
   return (
     <ToolShell
@@ -29,9 +29,9 @@ export default async function RudrakshaPage({ searchParams }: PageProps<"/rudrak
           <RudrakshaPanel chart={JSON.parse(JSON.stringify(chart))} />
           <p className="mt-8 text-center text-sm text-muted">
             See the full reasoning in your{" "}
-            <Link href={`/kundali?${toBirthQuery(birth)}&tab=rudraksha`} className="font-semibold text-gold-bright hover:text-gold">
+            <OpenChart input={birth} tab="rudraksha" className="font-semibold text-gold-bright hover:text-gold">
               kundli
-            </Link>
+            </OpenChart>
             .
           </p>
         </>

@@ -24,13 +24,14 @@ export default function HomeView({locale}:{locale:Locale}) {
       <div className="cosmic-chapters">
         <section className="atlas-hero cosmic-chapter" data-planet-chapter="-1">
           <div className="atlas-hero-copy cosmic-copy">
-            <span className="atlas-signature">{hi?"वैदिक ज्योतिष, सरल भाषा में":"Vedic astrology, made clear"}</span>
-            <h1>{hi?"आपका आकाश। आपकी कहानी।":"Your sky. Your story."}</h1>
-            <p>{hi?"अपनी जन्म कुंडली बनाएं। ग्रहों को जानें। एक समय में एक बात समझें।":"Meet your birth chart. Understand your planets. One clear insight at a time."}</p>
+            <span className="atlas-signature">{hi?"ज्योतिष · जन्म कुंडली":"ज्योतिष　 /　 Vedic astrology"}</span>
+            <h1>{hi?"आपका आकाश।":"Your sky."}<br/><em>{hi?"आपकी कुंडली।":"Your Kundli."}</em></h1>
+            <p>{hi?"अपनी जन्म कुंडली बनाएं। ग्रहों को जानें। एक समय में एक बात समझें।":"Start with your birth date, time and place. Explore your D1 and D9 charts, planetary aspects and the dasha you’re in today."}</p>
             <Link className="atlas-primary" href={href("/kundali")}>{hi?"मेरी कुंडली बनाएं":"Create my Kundli"}<span aria-hidden="true">↗</span></Link>
             <small>{hi?"निःशुल्क · खाता बनाना ज़रूरी नहीं":"Free to explore · No account needed"}</small>
-            <a className="cosmic-skip" href="#live-transits">{hi?"वर्तमान गोचर और अंश देखें":"See live transits & degrees"} ↓</a>
+            
           </div>
+          <div id="sky-ribbon" />
         </section>
         {chapters.map(chapter=><section key={chapter.name} className="cosmic-chapter cosmic-feature" data-planet-chapter={chapter.planet} data-planet-side={chapter.side}>
           <div className="cosmic-copy"><span className="cosmic-planet-name">{hi?chapter.hiName:chapter.name}</span><h2>{hi?chapter.hiTitle:chapter.title}</h2><p>{hi?chapter.hiDescription:chapter.description}</p><p className="cosmic-feature-list">{hi?chapter.hiFeatures:chapter.features}</p><Link className="cosmic-link" href={href(chapter.path)}>{hi?chapter.hiAction:chapter.action}<span aria-hidden="true">↗</span></Link></div>

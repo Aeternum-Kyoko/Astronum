@@ -1,5 +1,6 @@
+import {chapters,type ReportOptions} from "./chapters";
 import { ruleSupport } from "@/lib/astrology/ruleSupport";
-import { Document, Page, Text, View, StyleSheet, Svg, Polygon, Line, Rect, Text as SvgText } from "@react-pdf/renderer";
+import { Document, Page, Text, View, StyleSheet, Svg, G, Polygon, Line, Rect, Text as SvgText } from "@react-pdf/renderer";
 import type { KundaliChart } from "@/lib/astrology/types";
 import type { FullReport as KundaliReport } from "@/lib/astrology/report";
 import type { RemedyPlan } from "@/lib/astrology/remedies";
@@ -89,7 +90,7 @@ function ChartSvg({ ascendantSignIndex, planets }: { ascendantSignIndex: number;
         const layout = layoutHouse(house, occupants.length);
         const size = 13 * layout.scale;
         return (
-          <View key={house}>
+          <G key={house}>
             <SvgText x={sx - 3} y={sy + 4} style={{ fontSize: 11 }} fill={MUTED}>
               {String(sign)}
             </SvgText>
@@ -103,7 +104,7 @@ function ChartSvg({ ascendantSignIndex, planets }: { ascendantSignIndex: number;
                 </SvgText>
               );
             })}
-          </View>
+          </G>
         );
       })}
     </Svg>
@@ -119,7 +120,18 @@ function Footer({ name }: { name: string }) {
   );
 }
 
-export default function KundaliPdf({ chart, report, remedies }: { chart: KundaliChart; report: KundaliReport; remedies: RemedyPlan }) {
+function SouthChart({chart}:{chart: KundaliChart}){
+ return <Svg viewBox="0 0 400 400" style={{width:230,height:230}}>
+ {[[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1],[0,0]].map(([x,y],i)=>{
+ const residents=chart.planets.filter(p=>p.signIndex===i);
+ return <G key={i}><Rect x={x*99+2} y={y*99+2} width={99} height={99} stroke={GOLD} strokeWidth={1} fill={i===chart.ascendant.signIndex?"#f3ecdf":"#fffdf9"}/>
+ <SvgText x={x*99+9} y={y*99+19} style={{fontSize:12}} fill={MUTED}>{String(i+1)+(i===chart.ascendant.signIndex?"  Asc":"")}</SvgText>
+ {residents.map((p,j)=><SvgText key={p.planet} x={x*99+7+(j%3)*31} y={y*99+42+Math.floor(j/3)*20} style={{fontSize:11}} fill={INK}>{PLANET_ABBR[p.planet]+(p.retrograde?"R":"")}</SvgText>)}</G>
+ })}
+ <SvgText x={145} y={196} style={{fontSize:17}} fill={INK}>Birth chart D1</SvgText>
+ <SvgText x={145} y={220} style={{fontSize:13}} fill={MUTED}>South Indian</SvgText></Svg>
+}
+export default function KundaliPdf({ chart, report, remedies,sections,style,houses }: ReportOptions & { chart: KundaliChart; report: KundaliReport; remedies: RemedyPlan }) {
   const { input } = chart;
   const moon = chart.planets.find((p) => p.planet === "Moon")!;
   const sun = chart.planets.find((p) => p.planet === "Sun")!;
@@ -129,17 +141,17 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
 
   return (
     <Document title={`Kundli report — ${input.name}`} author="Astronum" subject="Vedic birth chart">
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[0]))&&(<Page size="A4" style={s.page}>
         <Text style={s.brand}>ASTRONUM</Text>
         <Text style={s.title}>{input.name}&rsquo;s Kundli Report</Text>
         <Text style={s.sub}>
-          Born {input.date} at {input.time}, {input.place} · Lahiri ayanamsa {chart.ayanamsa.toFixed(4)}°
+          Born {input.date} at {input.time}, {input.place} · {chart.ayanamsaId ?? "lahiri"} ayanamsa {chart.ayanamsa.toFixed(4)}°
         </Text>
 
         <View style={[s.cols, { marginTop: 14 }]}>
           <View style={s.col}>
-            <Text style={s.h2}>Birth chart (Lagna)</Text>
-            <ChartSvg ascendantSignIndex={chart.ascendant.signIndex} planets={chart.planets} />
+            <Text style={s.h2}>D1 · {style==="south"?"South":"North"} Indian</Text>
+            {style==="south"?<SouthChart chart={chart}/>:<ChartSvg ascendantSignIndex={chart.ascendant.signIndex} planets={chart.planets} />}
           </View>
           <View style={s.col}>
             <Text style={s.h2}>Basic details</Text>
@@ -169,10 +181,12 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
             p.dignity ?? "—",
           ])}
         />
-        <Footer name={input.name} />
-      </Page>
+        {houses==="sripati"&&<View wrap={false}><Text style={s.h2}>Sripati Bhava Chalit · house comparison</Text><Text style={s.sub}>The D1 diagram and interpretations use whole signs.</Text>
+        <Table head={["Planet","Whole sign","Sripati"]} widths={[40,30,30]} rows={chart.planets.map(p=>[p.planet,String(p.house),String(chart.chalitHouses.find(h=>h.planet===p.planet)?.house??"-")])}/></View>}
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
 
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[1]))&&(<Page size="A4" style={s.page}>
         <Text style={s.h2}>Life areas at a glance</Text>
         {report.lifeAreas.map((a) => (
           <View key={a.key} wrap={false} style={{ marginBottom: 6 }}>
@@ -192,10 +206,10 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
             )}
           </View>
         ))}
-        <Footer name={input.name} />
-      </Page>
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
 
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[2]))&&(<Page size="A4" style={s.page}>
         <Text style={s.h2}>House by house</Text>
         {report.houses.map((h) => (
           <View key={h.house} style={{ marginBottom: 7 }}>
@@ -214,10 +228,10 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
             </Text>
           </View>
         ))}
-        <Footer name={input.name} />
-      </Page>
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
 
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[3]))&&(<Page size="A4" style={s.page}>
         <Text style={s.h2}>Career</Text>
         {report.career.tenth.text.map((t) => (
           <Text key={t} style={s.p}>
@@ -257,10 +271,10 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
             <Text style={[s.p, s.muted]}>{f.effect}</Text>
           </View>
         ))}
-        <Footer name={input.name} />
-      </Page>
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
 
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[4]))&&(<Page size="A4" style={s.page}>
         <Text style={s.h2}>Life timeline by age</Text>
         <Text style={[s.p, s.muted]}>Each sub-period with rule-based activation themes. Support grades summarize traditional indicators, not calibrated event probabilities.</Text>
         <Text style={s.h3}>Key windows</Text>
@@ -290,10 +304,10 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
             • Age {Math.round(ms.age)} — {ms.label}: {ms.text}
           </Text>
         ))}
-        <Footer name={input.name} />
-      </Page>
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
 
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[5]))&&(<Page size="A4" style={s.page}>
         <Text style={s.h2}>Life sectors</Text>
         {report.sectors.map((sec) => (
           <View key={sec.key} style={{ marginBottom: 8 }}>
@@ -316,10 +330,10 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
             {sec.peak && <Text style={[s.p, { color: GOLD }]}>Best window: {sec.peak}</Text>}
           </View>
         ))}
-        <Footer name={input.name} />
-      </Page>
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
 
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[6]))&&(<Page size="A4" style={s.page}>
         <Text style={s.h2}>Yogini and Chara dasha</Text>
         <Table
           head={["Yogini", "Lord", "From", "To", "Nature"]}
@@ -344,10 +358,10 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
             • <Text style={{ fontFamily: "Helvetica-Bold" }}>{p.event}: {p.verdict}.</Text> {p.reason}
           </Text>
         ))}
-        <Footer name={input.name} />
-      </Page>
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
 
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[7]))&&(<Page size="A4" style={s.page}>
         <Text style={s.h2}>Vimshottari dasha</Text>
         <Table
           head={["Mahadasha", "From", "To", "Tone"]}
@@ -395,10 +409,10 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
             <Text style={[s.p, s.muted]}>{r.sign}</Text>
           </View>
         ))}
-        <Footer name={input.name} />
-      </Page>
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
 
-      <Page size="A4" style={s.page}>
+      {(!sections||sections.includes(chapters[8]))&&(<Page size="A4" style={s.page}>
         <Text style={s.h2}>Yogas and doshas</Text>
         {chart.yogas.filter((y) => y.present).map((y) => (
           <Text key={y.name} style={s.p}>
@@ -434,8 +448,8 @@ export default function KundaliPdf({ chart, report, remedies }: { chart: Kundali
           Generated {fmtDate(report.generatedAt)} from classical Vedic rules and astronomical calculation. This report is
           for guidance and self-reflection; it is not medical, legal or financial advice.
         </Text>
-        <Footer name={input.name} />
-      </Page>
+        <Footer name={input.name+" · "+(chart.ayanamsaId??"lahiri")} />
+      </Page>)}
     </Document>
   );
 }

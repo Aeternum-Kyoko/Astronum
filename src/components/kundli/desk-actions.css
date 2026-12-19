@@ -1,0 +1,381 @@
+/* Calculation settings and reports */
+.obs-profile-bar .settings-launch {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 10px;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--studio-accent);
+  font-size: 14px;
+}
+.settings-launch small {
+  font-size: 12px;
+  color: var(--color-muted);
+  text-transform: capitalize;
+}
+.obs-profile-bar dialog.desk-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: 88dvh;
+  width: min(560px, 94vw);
+  padding: 0;
+  overflow: auto;
+  background: var(--color-surface);
+  color: var(--color-cream);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 22px 100px #001a2050;
+  text-align: left;
+  white-space: normal;
+}
+.desk-dialog::backdrop {
+  background: #03171cb0;
+  backdrop-filter: blur(5px);
+}
+.desk-dialog > div {
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+.desk-dialog header,
+.personal-calendar header,
+.personal-calendar header > div:last-child,
+.calendar-filters,
+.chapter-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.desk-dialog header,
+.personal-calendar header {
+  justify-content: space-between;
+}
+.obs-profile-bar .desk-dialog h2,
+.personal-calendar h3 {
+  font:
+    500 1.4rem/1.3 Georgia,
+    serif;
+  color: var(--color-cream);
+  margin: 0;
+}
+.obs-profile-bar .desk-dialog p,
+.house-shift p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+  margin: 0;
+}
+.calc-fields,
+.chapter-options {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.desk-dialog .calc-fields label {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+}
+.obs-profile-bar .desk-dialog :is(button, select),
+.chapter-options label,
+.personal-calendar :is(button, input) {
+  color: var(--color-cream);
+  background: var(--color-ink);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 38px;
+  font-size: 14px;
+  min-width: 0;
+}
+.obs-profile-bar .desk-dialog header button {
+  font-size: 22px;
+  line-height: 1;
+}
+.chapter-options label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  cursor: pointer;
+}
+.chapter-options input {
+  accent-color: var(--studio-accent);
+  width: 16px;
+  height: 16px;
+}
+.chapter-options label:has(:checked),
+.personal-calendar button[aria-pressed="true"] {
+  border-color: var(--studio-accent);
+  background: var(--color-surface-raised);
+  color: var(--studio-accent);
+}
+:root .obs-profile-bar .desk-dialog button.desk-submit {
+  width: 100%;
+  min-height: 44px;
+  background: #11645b !important;
+  color: white !important;
+  font-weight: 600;
+}
+.desk-dialog button:disabled {
+  opacity: 0.55;
+}
+.desk-dialog button,
+.personal-calendar button,
+.sky-agenda button {
+  cursor: pointer;
+}
+.house-shift,
+.personal-calendar {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+.house-shift > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(102px, 100%), 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.house-shift span {
+  display: grid;
+  font-size: 14px;
+  background: var(--color-ink);
+  padding: 8px;
+  border-radius: 6px;
+}
+.house-shift span[data-moved="true"] {
+  box-shadow: inset 2px 0 var(--studio-accent);
+  color: var(--studio-accent);
+}
+.studio-overview .sky-agenda {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+.sky-agenda > div {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.studio-overview .sky-agenda button {
+  min-height: 44px;
+  color: var(--studio-accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  margin: 0;
+}
+.studio-overview .sky-agenda > div button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  text-align: left;
+  color: var(--color-cream);
+  border-left: 2px solid #49b4a4;
+  font-size: 0.87rem;
+}
+.studio-overview .sky-agenda button[data-kind="dashas"] {
+  border-color: #d39841;
+}
+.sky-agenda small,
+.personal-calendar small {
+  display: block;
+  font-weight: 400;
+  color: var(--color-muted);
+  font-size: 0.79rem;
+}
+.sky-agenda b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--studio-accent);
+}
+.studio-overview .sky-agenda button:hover,
+.personal-calendar button:hover {
+  background: var(--color-surface-raised);
+}
+.calendar-filters {
+  margin: 12px 0;
+}
+.agenda-month {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.agenda-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
+  align-content: start;
+}
+.kundli-rebuilt .agenda-grid button {
+  min-height: 52px;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  font-size: 1rem;
+  padding: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.agenda-grid button[aria-current="date"] {
+  box-shadow: inset 0 -3px var(--studio-accent);
+}
+.agenda-grid span {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  height: 6px;
+}
+.agenda-grid i {
+  background: #3aab9b;
+  width: 6px;
+  border-radius: 50%;
+}
+.agenda-grid i[data-kind="dasha"] {
+  background: #df9943;
+}
+.agenda-details {
+  max-height: 360px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.kundli-rebuilt .agenda-details button {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+  text-align: left;
+  margin-bottom: 6px;
+  border-left: 3px solid #3aab9b;
+}
+.agenda-details button[data-kind="dasha"] {
+  border-left-color: #df9943;
+}
+.agenda-details button:first-child {
+  position: sticky;
+  top: 0;
+  border-color: var(--color-border);
+  color: var(--studio-accent);
+}
+.agenda-details button span {
+  color: var(--color-muted);
+}
+.research-controls .second-person {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(186px, 100%), 1fr));
+  gap: 12px;
+  align-items: end;
+  flex-basis: 100%;
+  padding: 10px 0;
+  border-block: 1px solid var(--color-border);
+  min-width: 0;
+}
+.second-person > strong,
+.second-person > div {
+  grid-column: 1/-1;
+}
+.second-person > div:first-of-type {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.second-person input {
+  width: 100%;
+  min-width: 0;
+}
+.second-person input[type="checkbox"] {
+  width: auto;
+}
+.second-person button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@container (max-width:860px) {
+  .studio-overview .sky-agenda {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+  }
+  .sky-agenda .agenda-head {
+    text-align: left;
+  }
+  .sky-agenda .agenda-open {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .sky-agenda > div {
+    grid-column: 1/-1;
+    grid-template-columns: 1fr;
+  }
+}
+@container research (max-width:780px) {
+  .agenda-month {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .agenda-grid {
+    gap: 3px;
+  }
+  .kundli-rebuilt .agenda-grid button {
+    min-height: 42px;
+    padding: 1px;
+    font-size: 14px;
+  }
+  .personal-calendar {
+    padding: 10px;
+  }
+  .personal-calendar input {
+    max-width: 160px;
+  }
+}
+@media (max-width: 640px) {
+  .calc-fields,
+  .chapter-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .obs-profile-bar .desk-dialog :is(button, select),
+  .chapter-options label {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .obs-profile-bar .settings-launch {
+    margin-left: auto;
+  }
+  .desk-dialog > div {
+    padding: 14px;
+  }
+}
+
+.kundli-rebuilt
+  .section-context
+  .analysis-calendar-compact
+  .analysis-compact-trigger
+  :is(span:first-child, strong) {
+  color: var(--color-cream) !important;
+}
+
+.kundli-rebuilt .studio-chart-card .studio-card-metrics,
+.kundli-rebuilt .studio-chart-card .studio-chart-note,
+.kundli-rebuilt .research-caption, .kundli-rebuilt .research-evidence li p {
+ font-size:clamp(.875rem,.8rem + .15vw,1rem);
+ line-height:1.6;
+ color:var(--color-cream);
+}
+:lang(hi) .kundli-rebuilt :is(button,small,span,h2,h3) {letter-spacing:normal;line-height:1.55}
+:lang(hi) .kundli-rebuilt :is(.research-tabs,.studio-chart-toolbar,.studio-card-metrics){flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){
+ .kundli-rebuilt *, .birth-entry * { animation-duration:.01ms!important; transition-duration:.01ms!important }
+}

@@ -23,6 +23,16 @@ describe("astrologer signal calendar", () => {
     expect(signals[0].counterpoint).toBe("Cusp disagrees");
     expect(signals[0].agreeingLayers).toEqual(["Dasha", "Transit"]);
   });
+  it("does not move an expired peak to today while its parent period is still active", () => {
+    const date = new Date("2026-10-20T00:00:00Z");
+    expect(calendarSignals(timeline,date,"remaining").map(s=>s.event.kind)).toEqual(["marriage"]);
+    expect(calendarSignals(timeline,antar.end,"remaining")).toEqual([]);
+  });
+  it("finds later windows when the short horizon is empty", () => {
+    const date = new Date("2020-01-01T00:00:00Z");
+    expect(calendarSignals(timeline,date,24)).toEqual([]);
+    expect(calendarSignals(timeline,date,"remaining","career")).toHaveLength(2);
+  });
   it("excludes windows outside the selected horizon", () => {
     expect(calendarSignals(timeline, new Date("2028-01-01T00:00:00Z"), 12)).toEqual([]);
   });

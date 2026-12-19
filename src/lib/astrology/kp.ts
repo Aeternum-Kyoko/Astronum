@@ -141,7 +141,7 @@ export function kpAnalysis(chart: KundaliChart, now = new Date()): KpAnalysis {
     }
     return 1;
   };
-  const shift = lahiriAyanamsa(birth) - ay; // chart longitudes are Lahiri
+  const shift = chart.ayanamsa - ay;
   const raw = chart.planets.map((p) => ({ p, lon: normalizeDegrees(p.siderealLongitude + shift) }));
   const houseByPlanet = new Map(raw.map(({ p, lon }) => [p.planet, houseOf(lon)]));
   const owned = (pl: PlanetName) => cusps.filter((c) => c.signLord === pl).map((c) => c.house);

@@ -12,6 +12,8 @@ import { pick } from "@/lib/i18n/ui";
 import { useDeviceStore } from "@/lib/useDeviceStore";
 import { KUNDLI_SECTIONS } from "@/lib/kundliLibrary";
 import { flushSync } from "react-dom";
+import KundliHeader from "./KundliHeader";
+import ChartWorkspace from "./kundli/ChartWorkspace";
 import { StudioIdentity, StudioSectionStats, StudioCharts, StudioOverview, StudioEvidenceBoard } from "./kundli/KundliStudio";
 import PrintReport from "./PrintReport";
 import { AnalysisProvider, useAnalysis } from "./kundli/AnalysisContext";
@@ -21,7 +23,7 @@ import {
   TimingLanding,
   PositionLedger,
 } from "./kundli/Observatory";
-import ObservatoryNavigation from "./kundli/ObservatoryNavigation";
+import ObservatoryNavigation, { SectionNavigation } from "./kundli/ObservatoryNavigation";
 import { SectionLearningGuide } from "./kundli/SectionLearningGuide";
 import {
   TopicChapter,
@@ -291,11 +293,13 @@ function SectionContent(props: WorkbenchProps & { section: Tab }) {
 export default function KundaliResult(props: {
   chart: KundaliChart;
   report: KundaliReport | null;
+  onEdit: () => void;
   initialTab?: string | null;
   loadSections?: (sections: HeavySection[]) => void;
 }) {
   return (
     <AnalysisProvider chart={props.chart}>
+      <KundliHeader chart={props.chart} onEdit={props.onEdit} />
       <KundaliWorkspace {...props} />
     </AnalysisProvider>
   );
@@ -309,6 +313,7 @@ function KundaliWorkspace({
 }: {
   chart: KundaliChart;
   report: KundaliReport | null;
+  onEdit: () => void;
   initialTab?: string | null;
   /** Fetches heavy report sections on demand; sections a tab needs load when it opens. */
   loadSections?: (sections: HeavySection[]) => void;
@@ -372,19 +377,7 @@ function KundaliWorkspace({
     setVisited((current) => (current.includes(t) ? current : [...current, t]));
     setTabState(t);
     window.requestAnimationFrame(() =>
-      (t === "Summary"
-        ? document.querySelector(".obs-profile-bar")
-        : [
-              "D1 · Rasi Chart",
-              "D9 · Navamsa",
-              "More Vargas",
-              "Transits",
-            ].includes(t)
-          ? document.querySelector(".rebuilt-chart-stage")
-          : t === "Compare Charts"
-            ? document.querySelector(".rebuilt-reading")
-            : document.getElementById("kundli-sections")
-      )?.scrollIntoView({
+      document.getElementById(t === "Summary" ? "kundli-profile" : "kundli-section-body")?.scrollIntoView({
         block: "start",
         behavior: "instant",
       }),
@@ -481,12 +474,23 @@ function KundaliWorkspace({
       data-mode={mode}
       data-active-tab={tab}
     >
-      <div className="print:hidden">
-        <StudioIdentity chart={chart}/>
-        <header className="rebuilt-topbar studio-mode-bar"><div><strong>{mode === "astrologer" ? "Astrologer desk" : "Your chart, explained"}</strong><span>{mode === "astrologer" ? "Charts. Aspects. Degrees. Evidence." : "Explore one question at a time. The guide stays with you."}</span></div><button type="button" className="studio-mode-button" aria-pressed={mode === "astrologer"} onClick={()=>changeMode(mode === "astrologer" ? "user" : "astrologer")}><span aria-hidden="true">{mode === "astrologer" ? "◉" : "✦"}</span>{mode === "astrologer" ? "Return to guided view" : "Astrologer"}<small>{mode === "astrologer" ? "Personal guide" : "Technical workspace"}</small></button></header>
-        <ObservatoryNavigation mode={mode} go={go} tab={tab} />
+      <div className="kundli-section-layout print:hidden">
+        <aside className="kundli-sidebar">
+          <div className="kundli-profile-heading" id="kundli-profile">
+          <StudioIdentity chart={chart}/>
+          <button type="button" className="studio-mode-button" aria-pressed={mode === "astrologer"} onClick={() => changeMode(mode === "astrologer" ? "user" : "astrologer")}>
+            {mode === "astrologer" ? pick(locale)("Guided view", "सरल अध्ययन") : pick(locale)("Astrologer", "ज्योतिषी")}
+          </button>
+        </div>
+
+            <ObservatoryNavigation mode={mode} go={go} tab={tab} />
+          </aside>
+          <div className="kundli-section-body" id="kundli-section-body">
+        <SectionNavigation tab={tab} go={go}/>
+        <div className="section-context">
         {![
           "Summary",
+          "Life Report",
           "Dashas",
           "D1 · Rasi Chart",
           "D9 · Navamsa",
@@ -512,20 +516,18 @@ function KundaliWorkspace({
                   : currentSection.description}
               </p>
             )}
-            {!currentSection?.personal && mode === "user" && (
-              <span className="rebuilt-specialist-note">
-                {pick(locale)(
-                  "Specialist section · switch to Astrologer for the complete investigation library",
-                  "विशेषज्ञ अनुभाग · पूरी विश्लेषण लाइब्रेरी के लिए ज्योतिषी दृश्य चुनें",
-                )}
-              </span>
-            )}
           </header>
         )}
-        <StudioSectionStats chart={chart} section={tab}/>
-        {mode === "user" && tab !== "Summary" && <SectionLearningGuide tab={tab} />}
+        </div>
         <div className="rebuilt-content">
-          {mode === "user" && tab !== "Summary" && <SectionContents tab={tab} />}
+          {tab !== "Summary" && <div className="study-tools" key={tab}>
+            <SectionContents tab={tab} />
+            <details className="kundli-reference-notes">
+              <summary>{pick(locale)("Reading guide & calculations", "अध्ययन और गणना")}</summary>
+              <SectionLearningGuide tab={tab} />
+              <StudioSectionStats chart={chart} section={tab}/>
+            </details>
+          </div>}
           {[
             "D1 · Rasi Chart",
             "D9 · Navamsa",
@@ -535,6 +537,7 @@ function KundaliWorkspace({
               <StudioCharts chart={chart} mode={mode}/>
             </section>
           )}
+          {tab === "Transits" && <ChartWorkspace chart={chart} mode={mode} go={go} transitOnly />}
           <main
             className="rebuilt-reading"
             aria-label={pick(locale)(
@@ -593,6 +596,7 @@ function KundaliWorkspace({
             for interpretation specific to you.
           </p>
         )}
+          </div>
       </div>
 
       <div className="hidden print:block">

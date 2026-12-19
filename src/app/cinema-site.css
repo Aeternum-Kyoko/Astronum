@@ -1,16 +1,16 @@
 /* Desktop-only theme. Phone and tablet styling lives in mobile-app.css. */
 @media (min-width:1024px) {
 /* Shared cinematic language across tools, readings, accounts, and reference pages. */
-.cinema-site { --cinema-red:#e53843; --cinema-red-hover:#fa4b56; background:var(--color-ink); }
+.cinema-site { --cinema-action:#12615d; --cinema-action-hover:#104c4d; background:var(--color-ink); }
 .cinema-site .site-cinema-header { background:color-mix(in srgb,var(--color-ink-deep) 96%,transparent); backdrop-filter:blur(18px); box-shadow:0 1px #ffffff0d; }
 .cinema-site .site-cinema-header::before { display:none; }
 .cinema-site .site-cinema-header>div { max-width:1440px; padding-inline:clamp(1.2rem,4vw,4rem); }
-.cinema-site .cinema-wordmark>span { color:var(--cinema-red); font-size:1.5rem; font-weight:750; font-variation-settings:"wdth" 90; letter-spacing:-.035em; }
+.cinema-site .cinema-wordmark>span { color:var(--cinema-action); font-size:1.5rem; font-weight:750; font-variation-settings:"wdth" 90; letter-spacing:-.035em; }
 .cinema-site .cinema-wordmark>svg { width:24px; color:var(--color-gold); }
-.cinema-site .cinema-primary { color:#fff; background:var(--cinema-red); border-radius:4px; }
-.cinema-site .cinema-primary:hover { background:var(--cinema-red-hover); }
-.cinema-site :is(button.bg-gold,a.bg-gold,button[type=submit].bg-gold) { background:var(--cinema-red); color:#fff; border-radius:4px; }
-.cinema-site :is(button.bg-gold,a.bg-gold):hover { background:var(--cinema-red-hover); }
+.cinema-site .cinema-primary { color:#fff; background:var(--cinema-action); border-radius:4px; }
+.cinema-site .cinema-primary:hover { background:var(--cinema-action-hover); }
+.cinema-site :is(button.bg-gold,a.bg-gold,button[type=submit].bg-gold) { background:var(--cinema-action); color:#fff; border-radius:4px; }
+.cinema-site :is(button.bg-gold,a.bg-gold):hover { background:var(--cinema-action-hover); }
 .cinema-site .site-cinema-header nav[aria-label=Main] :is(a,button) { border-radius:4px; }
 .cinema-site .site-cinema-header nav[aria-label=Main]>div>button { font-size:1rem; }
 .cinema-site #nav-menu { border-radius:6px; border-color:var(--color-border); box-shadow:0 20px 50px #0007; }
@@ -22,9 +22,9 @@
 .cinema-site .tool-result-header { border-radius:7px; box-shadow:none; }
 .cinema-site .input { border-radius:5px; min-height:46px; }
 .cinema-site footer { background:var(--color-ink-deep); border-color:var(--color-border); }
-.cinema-site footer .font-display { color:var(--cinema-red); font-weight:700; }
+.cinema-site footer .font-display { color:var(--cinema-action); font-weight:700; }
 .cinema-site nav[aria-label=Quick] { border-radius:8px; background:color-mix(in srgb,var(--color-ink-deep) 97%,transparent); box-shadow:0 -1px #ffffff18; }
-.cinema-site nav[aria-label=Quick] a[aria-current] { color:var(--cinema-red); }
+.cinema-site nav[aria-label=Quick] a[aria-current] { color:var(--cinema-action); }
 .cinema-site nav[aria-label=Quick] a[aria-current]>span:first-child { opacity:.3; }
 .cinema-site h1,.cinema-site h2 { font-variation-settings:"wdth" 92; }
 .cinema-site .cinema-home .home-observatory { background:#111010; }
@@ -62,7 +62,7 @@
 .cinema-site .cinema-zodiac { background:var(--color-ink-deep); }
 .cinema-site .cinema-zodiac ul { grid-template-columns:repeat(6,minmax(0,1fr)); gap:.8rem; }
 .cinema-site .cinema-zodiac a { display:flex; flex-direction:column; align-items:start; gap:.5rem; border:1px solid var(--color-border); padding:1.3rem 1rem; border-radius:5px; background:var(--color-surface); font-size:1.25rem; }
-.cinema-site .cinema-zodiac a:hover { border-color:var(--cinema-red); }
+.cinema-site .cinema-zodiac a:hover { border-color:var(--cinema-action); }
 .cinema-site .sky-wheel-tools>span { color:#dac49f; }
 .cinema-site .sky-instrument-heading { justify-content:space-between; }
 .cinema-site .sky-instrument-heading>span { font-size:1.2rem; color:#f1e7d7; }
@@ -92,4 +92,18 @@
 @media(max-width:700px) { .cinema-site .home-observatory .home-observatory-inner { grid-template-columns:1fr; padding-top:2.5rem; gap:2.5rem; }.cinema-site .home-observatory-copy { padding-top:0; }.cinema-site .home-observatory .home-observatory-copy h1 { font-size:clamp(3rem,12vw,4rem); }.cinema-site .home-tool-group>ul { grid-template-columns:repeat(4,225px); }.cinema-site .cinema-zodiac ul { grid-template-columns:repeat(2,minmax(0,1fr)); }.cinema-site .sky-astrology-facts { gap:.6rem; }.cinema-site .sky-instrument-heading { justify-content:center; }.cinema-site .home-tools { padding-block:3rem; }.cinema-site .home-tool-group { margin-top:2rem; } }
 @media(prefers-reduced-motion:reduce) { .cinema-site .home-tool-link { transition:none; }.cinema-site .home-tool-link:hover { transform:none; } }
 
+}
+
+/* Fit the desktop navigation before it hands off to the mobile menu. */
+.cinema-site .site-cinema-header > div {
+  max-width:1920px;
+  padding-inline:clamp(14px,2.5vw,48px);
+  gap:clamp(8px,1.5vw,24px);
+}
+.cinema-site .cinema-wordmark > span { font-size:clamp(1.125rem,1.8vw,1.5rem); }
+@media (min-width:1024px) and (max-width:1279px) {
+  .cinema-site .site-cinema-header nav[aria-label="Main"] > :is(a,div > button) {
+    padding-inline:8px;
+    font-size:.85rem;
+  }
 }

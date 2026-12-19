@@ -30,15 +30,13 @@ export default function LearnHubPage() {
             Learn <span className="text-gold-bright">Jyotish.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted">
-            A compiled classical Vedic astrology reference — every planet, sign, house, and nakshatra, plus
-            yogas, divisional charts, and the dasha system, organized so the whole thing can actually be browsed.
-          </p>
+            Start with the planets, signs and houses. Then explore how dashas mark time and how divisional charts reveal different parts of a birth chart.</p>
         </div>
 
-        <div className="mt-16 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-9 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {CATEGORIES.map((c, i) => (
               <Link key={c.href} href={c.href} className="cinema-reference-card card-edge group block h-full rounded-2xl p-6 transition-transform hover:-translate-y-1">
-                <span className="cinema-reference-symbol" aria-hidden="true">{["☉", "♈", "◇", "✧", "☌", "▧", "◷", "☍", "♢", "अ"][i]}</span>
+                <span className="cinema-reference-symbol" aria-hidden="true">{["ग्रह", "राशि", "भाव", "नक्षत्र", "योग", "वर्ग", "दशा", "मिलान", "रत्न", "शब्द"][i]}</span>
                 <p className="text-xs font-semibold text-gold">{c.count}</p>
                 <h2 className="mt-2 font-display text-xl text-cream group-hover:text-cream">{c.title}</h2>
                 <p className="mt-3 text-sm leading-relaxed text-muted">{c.blurb}</p>

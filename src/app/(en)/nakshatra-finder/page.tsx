@@ -4,7 +4,7 @@ import ToolShell, { birthFromParams } from "@/components/views/ToolShell";
 import { calculateKundali } from "@/lib/astrology/kundali";
 import { NAKSHATRA_REFERENCE } from "@/lib/astrology/reference/nakshatras";
 import { NAMAKSHAR } from "@/lib/astrology/namakshar";
-import { toBirthQuery } from "@/lib/birthParams";
+import OpenChart from "@/components/OpenChart";
 
 export const metadata: Metadata = {
   title: "Nakshatra Finder — Your Birth Star, Pada & Name Letters",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NakshatraFinderPage({ searchParams }: PageProps<"/nakshatra-finder">) {
-  const birth = birthFromParams(await searchParams);
+  const birth = await birthFromParams(await searchParams);
   let body: React.ReactNode = null;
 
   if (birth) {
@@ -87,9 +87,9 @@ export default async function NakshatraFinderPage({ searchParams }: PageProps<"/
               </li>
             ))}
           </ul>
-          <Link href={`/kundali?${toBirthQuery(birth)}`} className="mt-5 inline-block text-sm font-semibold text-gold-bright hover:text-gold">
+          <OpenChart input={birth}  className="mt-5 inline-block text-sm font-semibold text-gold-bright hover:text-gold">
             See the full kundli
-          </Link>
+          </OpenChart>
         </section>
       </div>
     );

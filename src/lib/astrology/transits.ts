@@ -1,3 +1,4 @@
+import type { Ayanamsa } from "./ayanamsa";
 import { SIGNS, type PlanetName } from "./constants";
 import { isRetrograde, siderealLongitude, type TransitBody } from "./ephemeris";
 import { signOffsetHouse } from "./math";
@@ -22,7 +23,7 @@ const STEP_DAYS: Record<TransitBody, number> = {
   Ketu: 8,
 };
 
-const signAt = (body: TransitBody, t: number) => Math.floor(siderealLongitude(body, new Date(t)) / 30);
+const signAt = (body: TransitBody, t: number, ayanamsa: Ayanamsa) => Math.floor(siderealLongitude(body, new Date(t), ayanamsa) / 30);
 
 export interface SignPeriod {
   signIndex: number;
@@ -30,20 +31,20 @@ export interface SignPeriod {
   end: Date;
 }
 
-/** Every stretch a body spends in one sign between `from` and `to`, with ingress moments to within ~an hour. */
-export function signPeriods(body: TransitBody, from: Date, to: Date): SignPeriod[] {
+/** Every stretch a body spends in one sign between `from` and `to`, with ingress moments to within a second. */
+export function signPeriods(body: TransitBody, from: Date, to: Date, ayanamsa: Ayanamsa = "lahiri"): SignPeriod[] {
   const step = STEP_DAYS[body] * DAY;
   const periods: SignPeriod[] = [];
-  let current = signAt(body, from.getTime());
+  let current = signAt(body, from.getTime(), ayanamsa);
   let start = from.getTime();
   for (let t = from.getTime() + step; t < to.getTime() + step; t += step) {
-    const sign = signAt(body, Math.min(t, to.getTime()));
+    const sign = signAt(body, Math.min(t, to.getTime()), ayanamsa);
     if (sign === current) continue;
     let lo = t - step;
     let hi = Math.min(t, to.getTime());
-    while (hi - lo > 3600_000) {
+    while (hi - lo > 1000) {
       const mid = (lo + hi) / 2;
-      if (signAt(body, mid) === current) lo = mid;
+      if (signAt(body, mid, ayanamsa) === current) lo = mid;
       else hi = mid;
     }
     periods.push({ signIndex: current, start: new Date(start), end: new Date(hi) });
@@ -86,14 +87,14 @@ export interface CurrentTransit {
 const TRANSIT_ORDER: PlanetName[] = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
 
 /** Every planet's transit right now, read from the natal Moon and Lagna, with its next sign change. */
-export function currentTransits(natalMoonSign: number, natalLagnaSign: number, now = new Date()): CurrentTransit[] {
+export function currentTransits(natalMoonSign: number, natalLagnaSign: number, now = new Date(), ayanamsa: Ayanamsa = "lahiri"): CurrentTransit[] {
   return TRANSIT_ORDER.map((planet) => {
-    const lon = siderealLongitude(planet, now);
+    const lon = siderealLongitude(planet, now, ayanamsa);
     const signIndex = Math.floor(lon / 30);
     const houseFromMoon = signOffsetHouse(signIndex, natalMoonSign);
     // Look far enough ahead to catch the next ingress even for Saturn (~2.5 years a sign) and the nodes (~18 months).
     const horizon = planet === "Saturn" ? 1200 : planet === "Rahu" || planet === "Ketu" ? 700 : planet === "Jupiter" ? 500 : 120;
-    const [, nextPeriod] = signPeriods(planet, now, new Date(now.getTime() + horizon * DAY));
+    const [, nextPeriod] = signPeriods(planet, now, new Date(now.getTime() + horizon * DAY), ayanamsa);
     const retrograde =
       planet === "Rahu" || planet === "Ketu" ? true : planet === "Sun" || planet === "Moon" ? false : isRetrograde(planet, now);
     return {
@@ -124,8 +125,8 @@ export interface SaturnCycle {
  * Dhaiya periods — Kantaka (4th) and Ashtama (8th) — over a span of years.
  * Retrograde back-and-forth across a boundary is merged into one cycle.
  */
-export function saturnCycles(natalMoonSign: number, from: Date, to: Date): SaturnCycle[] {
-  const periods = signPeriods("Saturn", from, to);
+export function saturnCycles(natalMoonSign: number, from: Date, to: Date, ayanamsa: Ayanamsa = "lahiri"): SaturnCycle[] {
+  const periods = signPeriods("Saturn", from, to, ayanamsa);
   const kindOf = (house: number): SaturnCycle["kind"] | null =>
     house === 12 || house === 1 || house === 2 ? "Sade Sati" : house === 4 ? "Kantaka Shani" : house === 8 ? "Ashtama Shani" : null;
   const phaseOf = (house: number): SaturnPhase | null => (house === 12 ? "Rising" : house === 1 ? "Peak" : house === 2 ? "Setting" : null);

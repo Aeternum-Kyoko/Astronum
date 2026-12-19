@@ -11,23 +11,33 @@ export function SectionContents({ tab }: { tab:string }) {
   const targets = useRef<HTMLElement[]>([]);
   const [headings, setHeadings] = useState<string[]>([]);
   useEffect(() => {
-    const reading = host.current?.parentElement?.querySelector(".rebuilt-reading");
+    const reading = host.current?.closest(".rebuilt-content")?.querySelector(".rebuilt-reading");
     if (!reading) return;
     const scan = () => {
       const panel = reading.querySelector<HTMLElement>(".reading-section:not([hidden])");
-      targets.current = [...(panel?.querySelectorAll<HTMLElement>("h2,h3") ?? [])].filter(node => !node.closest("details:not([open])") && !node.closest("[hidden]"));
+      targets.current = [...(panel?.querySelectorAll<HTMLElement>("h2,h3") ?? [])].filter(node => !node.closest("details:not([open])") && !node.closest("[hidden]") && !!node.textContent?.trim());
       for (const node of targets.current) node.dataset.sectionHeading = "true";
       const next = targets.current.map(node => node.textContent?.trim() ?? "").filter(Boolean);
       setHeadings(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
     };
     const observer = new MutationObserver(scan);
-    observer.observe(reading,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","open"]});
+    observer.observe(reading,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:["hidden","open"]});
     queueMicrotask(scan);
     return () => observer.disconnect();
   },[tab]);
-  return <nav ref={host} className="rebuilt-section-index" aria-label={hi ? "इस पृष्ठ में" : "On this page"} hidden={headings.length < 2}><strong>{hi ? "इस पृष्ठ में" : "On this page"}</strong><div>{headings.map((heading,index) => <button type="button" key={`${index}:${heading}`} onClick={() => { const target = targets.current[index]; if(target) { target.tabIndex = -1; target.focus({preventScroll:true}); target.scrollIntoView({block:"start",behavior:"instant"}); } }}>{heading}</button>)}</div></nav>;
+  return <nav ref={host} className="study-index" aria-label={hi ? "इस पृष्ठ में" : "On this page"} hidden={headings.length < 2}>
+    <select aria-label={hi ? "खंड चुनें" : "Jump to a section"} value="" onChange={event => {
+      const target = targets.current[Number(event.target.value)];
+      if (!target) return;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "start" });
+    }}>
+      <option value="" disabled>{hi ? "खंड चुनें" : "Jump to a section"}</option>
+      {headings.map((heading, index) => <option key={index} value={index}>{heading}</option>)}
+    </select>
+  </nav>;
 }
-
 export function SectionNextSteps({ tab, mode, go }: { tab:string; mode:"user"|"astrologer"; go:(slug:string)=>void }) {
   const hi = useLocale() === "hi";
   const current = KUNDLI_SECTIONS.find(section => section.tab === tab);

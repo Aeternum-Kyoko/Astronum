@@ -17,19 +17,19 @@ const ingressCache = new Map<string, Date | null>();
  * Binary refinement resolves the numerical boundary to one second; ephemeris
  * model accuracy is separate. Null explicitly means the bounded search failed.
  */
-export function currentSignIngress(planet: PlanetName, at: Date): Date | null {
+export function currentSignIngress(planet: PlanetName, at: Date, ayanamsa?: KundaliChart["ayanamsaId"]): Date | null {
   if (!Number.isFinite(at.getTime())) throw new Error("Invalid transit date.");
   const key = `${planet}:${at.toISOString()}`;
   if (ingressCache.has(key)) return ingressCache.get(key)!;
-  const sign = Math.floor(siderealLongitude(planet, at) / 30);
+  const sign = Math.floor(siderealLongitude(planet, at, ayanamsa) / 30);
   const step = SEARCH_STEP[planet] * DAY;
   let hi = at.getTime();
   let result: Date | null = null;
   for (let lo = hi - step; at.getTime() - lo <= SEARCH_DAYS[planet] * DAY; lo -= step) {
-    if (Math.floor(siderealLongitude(planet, new Date(lo)) / 30) === sign) { hi = lo; continue; }
+    if (Math.floor(siderealLongitude(planet, new Date(lo), ayanamsa) / 30) === sign) { hi = lo; continue; }
     while (hi - lo > 1000) {
       const mid = (lo + hi) / 2;
-      if (Math.floor(siderealLongitude(planet, new Date(mid)) / 30) === sign) hi = mid;
+      if (Math.floor(siderealLongitude(planet, new Date(mid), ayanamsa) / 30) === sign) hi = mid;
       else lo = mid;
     }
     result = new Date(hi);
@@ -65,8 +65,8 @@ export function transitContext(chart: KundaliChart, transits: CurrentTransit[], 
   const maitri = panchadhaMaitri(transits);
   const chain = periodsAt(chart.dashas, at, 3);
   return transits.map((t) => {
-    const ingress = currentSignIngress(t.planet, at);
-    const moonSignIndex = ingress ? Math.floor(siderealLongitude("Moon", ingress) / 30) : null;
+    const ingress = currentSignIngress(t.planet, at, chart.ayanamsaId);
+    const moonSignIndex = ingress ? Math.floor(siderealLongitude("Moon", ingress, chart.ayanamsaId) / 30) : null;
     const moonHouse = moonSignIndex === null ? null : signOffsetHouse(moonSignIndex, moon.signIndex);
     const signLord = SIGN_LORDS[t.signIndex];
     const relationship = t.planet === signLord ? "Own sign" : maitri.find((r) => r.from === t.planet && r.to === signLord)?.compound ?? "Not assigned";

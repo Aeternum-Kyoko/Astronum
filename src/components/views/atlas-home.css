@@ -75,3 +75,87 @@
   .atlas-home .live-transits { padding-block:64px; }.transit-workspace { grid-template-columns:1fr; }.transit-heading { gap:20px; }.transit-timestamp { max-width:none; }.transit-reading { position:static; }.transit-table { font-size:12px; }.transit-table td { padding:12px 8px; }.transit-table thead th { padding-inline:8px; }.transit-table button { padding-inline:8px; }.atlas-zodiac { grid-template-columns:repeat(3,1fr); }.atlas-signs { padding-block:40px; }.atlas-note { flex-wrap:wrap; }.atlas-note>span { display:none; }.atlas-note a { margin-left:0; }
 }
 @media(prefers-reduced-motion:reduce) { .atlas-home * { scroll-behavior:auto!important; transition:none!important; } }
+
+/* Carry the same night sky from the hero into the transit workspace. */
+.atlas-home {
+  background: radial-gradient(ellipse at 70% 4%, #142439, transparent 45%), #080e1b;
+  color: #eef3fc;
+}
+.cosmic-journey::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: min(32svh, 300px);
+  background: linear-gradient(transparent, #080e1b);
+  pointer-events: none;
+}
+.atlas-home .cosmic-feature { min-height: 84svh; padding-block: 90px; }
+.cosmic-copy {
+  background: radial-gradient(ellipse at 30% 50%, #080e1bec 24%, #080e1ba0 57%, transparent 78%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.atlas-home .live-transits { padding-top: clamp(32px, 6vw, 88px); }
+.atlas-home .atlas-note p { color: #bec9dc; }
+.atlas-home .atlas-note a,.atlas-home .atlas-note > span { color: #e2bd83; }
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-home { scroll-behavior: smooth; }
+  .atlas-primary { transition: background-color 180ms ease, box-shadow 180ms ease; }
+  .atlas-primary:hover { box-shadow: 0 8px 32px #e2bd8326; }
+}
+
+:root[data-theme=light] .atlas-home {
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+:root[data-theme=light] .cosmic-journey::after { background: linear-gradient(transparent,var(--color-ink)); }
+:root[data-theme=light] .atlas-home .atlas-note p { color: var(--color-muted); }
+:root[data-theme=light] .atlas-home .atlas-note a,
+:root[data-theme=light] .atlas-home .atlas-note > span { color: var(--color-gold-bright); }
+
+@media(min-width:1024px) {
+ .cinema-site:has(.desktop-home) .site-cinema-header.glass {
+   background:#080e1bf5; border-color:#c5d8ee26; color:#edf2fa;
+   --color-cream:#eef1fa; --color-muted:#c0cddd; --color-gold-bright:#f5d19b;
+   --color-surface:#152236; --color-border:#34425b; --color-ink:#091321;
+ }
+ .cinema-site:has(.desktop-home) .site-cinema-header .cinema-wordmark>span { color:#f5d49e; font-weight:500; }
+ .cinema-site:has(.desktop-home) .site-cinema-header .cinema-primary { background:#edc68c; color:#131b28; border-radius:7px; }
+ .cinema-site:has(.desktop-home) .site-cinema-header nav[aria-label=Main] :is(a,button) { color:#d9e2f2; }
+ .cinema-site:has(.desktop-home) .site-cinema-header .floating { background:#101a2c; color:#eff3fc; }
+ .cosmic-journey .solar-cinematic { height:calc(100svh - 70px); top:70px; }
+ .cosmic-journey .solar-topline { top:26px; font-size:13px; }
+ .cosmic-journey .solar-topline>span { margin-left:auto; }
+ .cosmic-journey .solar-topline time { display:none; }
+ .cosmic-journey .solar-controls { top:16px; bottom:auto; right:auto; font-size:13px; }
+ .cosmic-journey .solar-controls button { min-height:36px; border-radius:20px; }
+ .cosmic-journey .solar-controls>span { display:none; }
+ .atlas-home .cosmic-chapter.atlas-hero { min-height:calc(100svh - 70px); padding-block:70px 122px; }
+ .atlas-hero .cosmic-copy { width:49%; max-width:700px; padding-block:10px; }
+ .atlas-hero .cosmic-copy h1 { max-width:none; font-size:clamp(64px,min(7.4vw,11.5vh),118px); line-height:1.02; margin:18px 0; }
+ .atlas-hero .cosmic-copy h1 em { font-weight:400; color:#ebc58e; }
+ .atlas-hero .cosmic-copy p { max-width:43ch; font-size:clamp(16px,1.22vw,20px); line-height:1.55; }
+ .atlas-hero .atlas-signature { display:flex; align-items:center; gap:12px; font-size:15px; letter-spacing:.04em; }
+ .atlas-hero .atlas-signature::before { content:""; background:#e2bd83; height:1px; width:32px; }
+ .atlas-hero .atlas-primary { margin-top:22px; padding:14px 22px; border-radius:7px; }
+ .atlas-hero .cosmic-copy small { font-size:13px; margin-top:10px; }
+ .sky-labels { position:absolute; inset:0; pointer-events:none; }
+ .sky-labels span { position:absolute; top:0; left:0; }
+ .sky-labels b { position:absolute; transform:translate(-50%,-100%); top:-32px; color:#e4ecfb; font-size:13px; font-weight:500; letter-spacing:.025em; text-shadow:0 2px 5px #020712; }
+ .sky-labels b::after { content:""; position:absolute; top:100%; left:50%; width:1px; height:15px; background:linear-gradient(#cdddf6a3,#ffffff24); }
+ .sky-labels span[data-body="2"] b { top:0; transform:translate(30px,-50%); }
+ .sky-labels span[data-body="2"] b::after { top:50%; left:-18px; height:1px; width:16px; background:#cdddf67a; }
+ #sky-ribbon { position:absolute; bottom:16px; inset-inline:clamp(20px,5vw,80px); pointer-events:auto; }
+ .sky-strip { display:grid; grid-template-columns:1.4fr repeat(9,minmax(0,1fr)); background:linear-gradient(90deg,#0b1526ce,#0c1625b3); border-block:1px solid #b1c7e333; backdrop-filter:blur(14px); }
+ .sky-strip a { display:grid; gap:5px; padding:14px 4px; justify-content:center; align-content:center; transition:background .2s; }
+ .sky-strip a:hover { background:#d6e8ff11; }
+ .sky-strip strong { font-size:14px; font-weight:550; color:#fff8ed; }
+ .sky-strip a:first-child strong,.sky-strip i { color:#efc88c; }
+ .sky-strip i { font:17px "Segoe UI Symbol",serif; }
+ .sky-strip small { font-size:13px; font-variant-numeric:tabular-nums; color:#bdcbe0; }
+ #live-transits { scroll-margin-top:70px; }
+}
+@media(min-width:1024px) and (max-width:1260px) {
+ .sky-strip { grid-template-columns:1.55fr repeat(7,minmax(0,1fr)); }
+ .sky-strip a:nth-last-child(-n+2) { display:none; }
+}

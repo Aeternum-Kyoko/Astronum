@@ -3,46 +3,46 @@
 
 /* Observatory palette: indigo sky, plaster, and engraved gold. */
 :root {
-  --color-ink:#141414;
-  --color-ink-deep:#090909;
-  --color-surface:#202020;
-  --color-surface-raised:#2b2b2b;
-  --color-border:#3a3a3a;
+  --color-ink:#17110f;
+  --color-ink-deep:#100c0b;
+  --color-surface:#231a16;
+  --color-surface-raised:#31231e;
+  --color-border:#514036;
   --color-gold:#d8b47c;
   --color-gold-bright:#f0d3a2;
   --color-cream:#f5f3ef;
   --color-muted:#bdb9b5;
   --color-rose:#ef7b76;
-  --color-violet:#2b2b2b;
-  --color-on-gold:#141414;
+  --color-violet:#31231e;
+  --color-on-gold:#17110f;
   --glass-bg:rgb(28,28,28);
   --input-inset:rgba(0,0,0,.25);
   --floating-shadow:rgba(3,6,18,.6);
-  --chart-top:#202020;
-  --chart-bottom:#141414;
+  --chart-top:#231a16;
+  --chart-bottom:#17110f;
   --glass-hi:rgba(255,255,255,.2);
   --glass-rim:rgba(0,0,0,.34);
   --glass-shine:rgba(255,255,255,.16);
   color-scheme:dark;
 }
 :root[data-theme="light"] {
-  --color-ink:#edefea;
-  --color-ink-deep:#f7f8f5;
-  --color-surface:#fbfbf9;
-  --color-surface-raised:#e3e6e0;
-  --color-border:#cdd2c8;
+  --color-ink:#f4ead7;
+  --color-ink-deep:#f9efdc;
+  --color-surface:#fff7e7;
+  --color-surface-raised:#ecdfc6;
+  --color-border:#d8c6a6;
   --color-gold:#a37115;
   --color-gold-bright:#805910;
-  --color-cream:#0e1733;
-  --color-muted:#464f68;
+  --color-cream:#341f1b;
+  --color-muted:#605047;
   --color-rose:#b3322e;
-  --color-violet:#e3e6e0;
+  --color-violet:#ecdfc6;
   --color-on-gold:#ffffff;
   --glass-bg:rgb(251,251,249);
   --input-inset:rgba(14,23,51,.05);
   --floating-shadow:rgba(14,23,51,.18);
-  --chart-top:#fbfbf9;
-  --chart-bottom:#edefea;
+  --chart-top:#fff7e7;
+  --chart-bottom:#f4ead7;
   --glass-hi:rgba(255,255,255,.85);
   --glass-rim:rgba(14,23,51,.16);
   --glass-shine:rgba(255,255,255,.55);
@@ -51,14 +51,14 @@
 
 /* A section that is always the night sky, whatever the page theme (the home page hero). */
 .theme-night {
-  --color-ink:#141414;
-  --color-ink-deep:#090909;
-  --color-surface:#202020;
-  --color-surface-raised:#2b2b2b;
-  --color-border:#3a3a3a;
+  --color-ink:#17110f;
+  --color-ink-deep:#100c0b;
+  --color-surface:#231a16;
+  --color-surface-raised:#31231e;
+  --color-border:#514036;
   --color-gold:#d8b47c;
   --color-gold-bright:#f0d3a2;
-  --color-on-gold:#141414;
+  --color-on-gold:#17110f;
   --color-cream:#f5f3ef;
   --color-muted:#bdb9b5;
   background:var(--color-ink);
@@ -297,14 +297,14 @@ html[lang="hi"] * {
     --color-ink-deep: #ffffff;
     --color-surface: #ffffff;
     --color-surface-raised: #eef0ec;
-    --color-border: #cdd2c8;
+    --color-border: #d8c6a6;
     --color-gold: #8a5d00;
     --color-gold-bright: #8a5d00;
     --color-cream: #111111;
     --color-muted: #444444;
     --color-rose: #b3322e;
     --chart-top: #ffffff;
-    --chart-bottom: #f7f8f5;
+    --chart-bottom: #f9efdc;
   }
 
   body {
@@ -579,4 +579,49 @@ body::after {
     stroke-dashoffset: 0;
     opacity: 1;
   }
+}
+
+/* Manuscript palette, brass rules and a small lotus colophon in the shared chrome. */
+:root { --manuscript-rule: color-mix(in srgb, var(--color-gold) 36%, var(--color-border)); }
+.site-cinema-header { border-bottom: 1px solid var(--manuscript-rule); }
+.cinema-wordmark span { font-family: Georgia, "Times New Roman", serif; letter-spacing: .015em; }
+footer.manuscript-footer { border-top: 3px double var(--manuscript-rule); }
+.manuscript-lotus { color: var(--color-gold-bright); flex-shrink: 0; }
+main .card-edge { border-color: color-mix(in srgb,var(--color-gold) 15%,var(--color-border)); }
+:lang(hi) h1,:lang(hi) h2 { letter-spacing: normal; }
+
+/* Shared navigation, reading surfaces and tool search */
+:root[data-theme=light] .cinema-site {
+ --color-ink:#f5f3ec; --color-ink-deep:#eeeee6; --color-surface:#fffdf8; --color-surface-raised:#e7eee9;
+ --color-border:#cdd6d0; --color-cream:#102f33; --color-muted:#495f61; --color-gold:#85561c; --color-gold-bright:#774818;
+ --color-on-gold:#fff; --color-violet:#e6eeeb; --chart-top:#fbf9f2; --chart-bottom:#f5f3ec;
+}
+:root[data-theme=dark] .cinema-site {
+ --color-ink:#09141d; --color-ink-deep:#07101a; --color-surface:#10232d; --color-surface-raised:#1a3540;
+ --color-border:#324954; --color-cream:#f6f2e9; --color-muted:#b5c6d0; --color-violet:#182e3c;
+}
+.cinema-site .site-cinema-header .finder-open { display:inline-grid; place-items:center; width:38px; height:38px; color:var(--color-cream); }
+.cinema-site .tool-finder { width:min(94vw,600px); margin:auto; background:var(--color-surface); color:var(--color-cream); border:1px solid var(--color-border); border-radius:16px; box-shadow:0 20px 80px #0005; }
+.tool-finder::backdrop { background:#020a14af; backdrop-filter:blur(6px); }
+.tool-finder>div { padding:18px 22px; }
+.tool-finder header,.tool-finder .finder-list>a { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.tool-finder h2 { font:500 1.6rem Georgia,serif; }
+.tool-finder header button { font-size:24px; width:40px; }
+.tool-finder input { width:100%; padding:12px; margin:12px 0; background:var(--color-ink); color:var(--color-cream); border:1px solid var(--color-border); border-radius:8px; }
+.finder-list { max-height:52dvh; overflow:auto; overscroll-behavior:contain; }
+.cinema-site .site-cinema-header .finder-list>a { padding:10px; color:var(--color-cream); border-bottom:1px solid var(--color-border); }
+.finder-list>a:is(:hover,:focus-visible) { background:var(--color-surface-raised); }
+.finder-list small { display:block; color:var(--color-muted); font-size:14px; }
+@media(min-width:1024px) {
+ :root .cinema-site .site-cinema-header .cinema-wordmark>span,.cinema-site footer .font-display { color:var(--color-cream); font-weight:500; }
+ :root .cinema-site .site-cinema-header nav[aria-label=Main] a.cinema-primary { color:#10252a; background:#efc78e; font-weight:650; border-radius:7px; }
+ :root .cinema-site .site-cinema-header nav[aria-label=Main] a.cinema-primary:hover { background:#ffdbab; }
+ :root .cinema-site .site-cinema-header:has(.tool-finder[open]) { z-index:100; }
+ .cinema-site main:where(:not(:has(.kundli-rebuilt))) h1.font-display { font-family:Georgia,serif; font-weight:500; letter-spacing:-.035em; line-height:1.12; }
+ .cinema-site .cinema-reference-card.card-edge { min-height:215px; padding:22px; border-radius:12px; border:1px solid var(--color-border); background:var(--color-surface); }
+ .cinema-site .cinema-reference-card.card-edge:hover { border-color:var(--color-gold); }
+ .cinema-site .cinema-reference-card .cinema-reference-symbol { display:block; font-size:23px; line-height:1.3; margin-bottom:12px; color:var(--color-gold-bright); }
+ .cinema-site .cinema-reference-card h2 { font:500 1.4rem Georgia,serif; }
+ .cinema-site .cinema-reference-card>p:last-child { font-size:15px; line-height:1.5; }
+ .cinema-site main .input { border-radius:8px; }
 }

@@ -89,6 +89,9 @@ function PanchangBody({
     name: term(locale, l.name),
     note: [detail, l.endsAt ? t.upto(fmt(l.endsAt), term(locale, l.next)) : t.allDay].filter(Boolean).join(" · "),
   });
+  const moonTime = (d: Date | null) => d
+    ? DateTime.fromJSDate(d, { zone: p.timezone }).setLocale(locale).toFormat("d LLL · h:mm a")
+    : fmt(null);
   const nakLord = p.nakshatra.detail?.replace("Lord ", "") ?? "";
 
   return (
@@ -96,10 +99,13 @@ function PanchangBody({
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label={t.sunrise} value={fmt(p.sunrise)} />
         <Stat label={t.sunset} value={fmt(p.sunset)} />
-        <Stat label={t.moonrise} value={fmt(p.moonrise)} />
-        <Stat label={t.moonset} value={fmt(p.moonset)} />
+        <Stat label={t.moonrise} value={moonTime(p.moonrise)} />
+        <Stat label={t.moonset} value={moonTime(p.moonset)} />
       </div>
 
+      <p className="text-sm text-muted">{locale === "hi"
+        ? "चंद्रोदय और चंद्रास्त के लिए स्थानीय मध्यरात्रि के बाद की पहली घटना दिखाई गई है।"
+        : "Moonrise and moonset each show the first occurrence after local midnight on the selected date."} · {p.timezone}</p>
       <section className="card-edge rounded-2xl p-6">
         <h2 className="text-lg font-bold text-cream">{t.atSunrise}</h2>
         <p className="mt-1 text-xs text-muted">{t.atSunriseNote}</p>

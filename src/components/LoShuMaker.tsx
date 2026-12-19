@@ -127,6 +127,15 @@ export default function LoShuMaker({ locale = "en" }: { locale?: Locale }) {
     params.get("date") ? { date: params.get("date")!, name: params.get("name") ?? "", gender: (params.get("g") as Gender | null) ?? "" } : null
   );
 
+  useEffect(()=>{
+    const id=params.get("entry");if(!id)return;
+    try{
+      const saved=JSON.parse(sessionStorage.getItem("lo-shu:"+id)??"null");
+      if(saved&&isValidBirthDate(saved.date)){
+        queueMicrotask(()=>{setName(saved.name);setDate(saved.date);setGender(saved.gender);setShown(saved)});
+      }
+    }catch{}
+  },[params]);
   const report = useMemo(
     () => (shown && isValidBirthDate(shown.date) ? loShuReport(shown.date, { name: shown.name, gender: shown.gender || null, locale, method }) : null),
     [shown, locale, method]
@@ -141,7 +150,8 @@ export default function LoShuMaker({ locale = "en" }: { locale?: Locale }) {
     if (!isValidBirthDate(date)) { setError("Enter a real birth date from 1900 to today."); return; }
     setError(null);
     setShown({ date, name, gender });
-    const q = new URLSearchParams({ date, method, ...(name ? { name } : {}), ...(gender ? { g: gender } : {}) });
+    const q=new URLSearchParams({method});
+    try{const id=crypto.randomUUID();sessionStorage.setItem("lo-shu:"+id,JSON.stringify({date,name,gender}));q.set("entry",id)}catch{}
     router.replace(`${pathname}?${q}`, { scroll: false });
   }
 
@@ -222,16 +232,7 @@ function Report({ r, name, t, mode, setMode, selectedNumber, setSelectedNumber }
             <button type="button" onClick={() => downloadGrid(r, name, t)} className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-cream hover:border-gold">
               {t.download}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                void navigator.clipboard?.writeText(window.location.href);
-                haptic("success");
-              }}
-              className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-cream hover:border-gold"
-            >
-              {t.copy}
-            </button>
+            
           </div>
         </div>
 

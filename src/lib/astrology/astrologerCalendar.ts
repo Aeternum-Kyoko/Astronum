@@ -14,15 +14,15 @@ export interface CalendarSignal {
 }
 
 /** Sort already-calculated event windows by rule support; scores are not probabilities. */
-export function calendarSignals(timeline: LifeTimeline, from: Date, months = 24, theme: EventTheme | "all" = "all"): CalendarSignal[] {
+export function calendarSignals(timeline: LifeTimeline, from: Date, months: number | "remaining" = 24, theme: EventTheme | "all" = "all"): CalendarSignal[] {
   const until = new Date(from);
-  until.setUTCMonth(until.getUTCMonth() + months);
+  if (months !== "remaining") until.setUTCMonth(until.getUTCMonth() + months);
   const candidates = timeline.mahas.flatMap(maha => maha.antars.flatMap(antar => antar.events.map(event => {
     const start = new Date(antar.start);
     const end = new Date(antar.end);
     const peakStart = event.peak ? new Date(event.peak.start) : null;
     const peakEnd = event.peak ? new Date(event.peak.end) : null;
-    const date = peakStart && peakEnd && peakEnd >= from ? new Date(Math.max(peakStart.getTime(), from.getTime())) : start > from ? start : from;
+    const date = peakStart && peakEnd && peakEnd > from ? new Date(Math.max(peakStart.getTime(), from.getTime())) : start > from ? start : from;
     const agreeingLayers = [...new Set(event.evidence.filter(item => item.points > 0).map(item => item.layer))];
     return {
       key: `${maha.lord}-${antar.lord}-${start.toISOString()}-${event.kind}`,
@@ -35,6 +35,6 @@ export function calendarSignals(timeline: LifeTimeline, from: Date, months = 24,
     career: ["career", "jobChange", "recognition"], marriage: ["marriage", "romance"],
     wealth: ["wealth", "loss"], property: ["property", "relocation"],
   };
-  return candidates.filter(item => item.end >= from && item.date <= until && (theme === "all" || (related[theme] ?? [theme]).includes(item.event.kind)))
+  return candidates.filter(item => item.end > from && (!item.event.peak || new Date(item.event.peak.end) > from) && (months === "remaining" || item.date < until) && (theme === "all" || (related[theme] ?? [theme]).includes(item.event.kind)))
     .sort((left, right) => left.date.getTime() - right.date.getTime() || right.event.confidence - left.event.confidence || right.agreeingLayers.length - left.agreeingLayers.length);
 }

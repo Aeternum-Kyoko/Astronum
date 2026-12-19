@@ -1,19 +1,20 @@
+import type {Ayanamsa} from "./ayanamsa";
 import { DateTime } from "luxon";
 import { calculateKundali } from "./kundali";
 import { VARGA_KEYS } from "./constants";
 import type { BirthInput, KundaliChart } from "./types";
 
-export function chartAtOffset(birth: BirthInput, minutes: number): KundaliChart {
+export function chartAtOffset(birth: BirthInput, minutes: number,ayanamsa?:Ayanamsa): KundaliChart {
   const base = DateTime.fromISO(`${birth.date}T${birth.time}`, { zone: birth.timezone });
   if (!base.isValid || !Number.isInteger(minutes) || Math.abs(minutes) > 120) throw new Error("Invalid birth time or minute offset.");
   const at = base.plus({ minutes });
-  return calculateKundali({ ...birth, date: at.toISODate()!, time: at.toFormat(birth.time.length > 5 ? "HH:mm:ss" : "HH:mm") });
+  return calculateKundali({ ...birth, date: at.toISODate()!, time: at.toFormat(birth.time.length > 5 ? "HH:mm:ss" : "HH:mm") },"en",{ayanamsa});
 }
 
 /** Minute-grid sensitivity, not a guarantee about all instants between samples. */
-export function birthSensitivity(birth: BirthInput, window: number) {
+export function birthSensitivity(birth: BirthInput, window: number,ayanamsa?:Ayanamsa) {
   if (![0, 5, 15, 30].includes(window)) throw new Error("Choose 0, 5, 15 or 30 minutes.");
-  const charts = Array.from({ length: window * 2 + 1 }, (_, i) => chartAtOffset(birth, i - window));
+  const charts = Array.from({ length: window * 2 + 1 }, (_, i) => chartAtOffset(birth, i - window,ayanamsa));
   const distinct = (values: (string | number)[]) => [...new Set(values)];
   const fields = [
     { key: "lagna", values: distinct(charts.map((c) => c.ascendant.sign)) },

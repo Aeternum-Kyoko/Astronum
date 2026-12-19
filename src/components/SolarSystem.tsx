@@ -17,6 +17,7 @@ const planets = [
 export default function SolarSystem({ locale, cinematic = false }: { locale: "en" | "hi"; cinematic?: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const api = useRef<{ reset: () => void; focus: (index: number) => void } | null>(null);
+  const labels=useRef<HTMLDivElement>(null);
   const moving = useRef(true);
   const [paused, setPaused] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -129,6 +130,7 @@ export default function SolarSystem({ locale, cinematic = false }: { locale: "en
       resize.observe(element);
       let visible = true;
       const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }); observer.observe(element);
+      const projected=new THREE.Vector3();
       let frame = 0, previous = 0;
       const journey = element.closest(".cosmic-journey");
       const chapters = Array.from(journey?.querySelectorAll<HTMLElement>("[data-planet-chapter]") ?? []);
@@ -166,20 +168,34 @@ export default function SolarSystem({ locale, cinematic = false }: { locale: "en
         if (moving.current && !motion.matches) { sun.rotation.y += delta * .018; bodies.forEach(b => { b.children[0].rotation.y += delta * .035; }); }
         if (cinematic) {
           const from = Math.floor(scrollPosition), to = Math.min(from + 1, chapters.length - 1);
-          const mix = motion.matches || !moving.current ? (scrollPosition % 1 < .5 ? 0 : 1) : THREE.MathUtils.smoothstep(scrollPosition % 1, .18, .76);
+          const progress = scrollPosition % 1;
+          const mix = motion.matches || !moving.current ? Math.round(progress) : THREE.MathUtils.lerp(progress, THREE.MathUtils.smoothstep(progress, 0, 1), .65);
           const a = pose(from), b = pose(to);
           desiredCamera.copy(a.camera).lerp(b.camera, mix); desiredTarget.copy(a.target).lerp(b.target, mix);
           const damping = motion.matches || !moving.current ? 1 : 1 - Math.exp(-delta * 7);
           camera.position.lerp(desiredCamera, damping); controls.target.lerp(desiredTarget, damping);
           camera.lookAt(controls.target);
           fill.position.copy(camera.position); fill.target.position.copy(controls.target);
-          const focusedChapter = chapters[Math.max(1, Math.round(scrollPosition))];
-          const focusedPlanet = Number(focusedChapter?.dataset.planetChapter);
-          bodies.forEach((body, i) => { body.visible = scrollPosition < .7 || i === focusedPlanet; });
-          sun.visible = glow.visible = scrollPosition < .7;
           orbitLines.forEach(line => { (line.material as import("three").LineBasicMaterial).opacity = .09 * (1 - Math.min(scrollPosition, 1)); });
         } else controls.update(delta);
         renderer.render(scene, camera);
+        if(labels.current){
+          const container=labels.current;
+          container.style.opacity=String(Math.max(0,1-scrollPosition*5));
+          if(scrollPosition<.21){
+            const used:number[][]=[];
+            const {clientWidth:w,clientHeight:h}=element;
+            for(const node of Array.from(container.children) as HTMLElement[]){
+              const body=bodies[Number(node.dataset.body)];
+              projected.copy(body.position).project(camera);
+              const x=(projected.x+1)*w/2;
+              const y=(1-projected.y)*h/2;
+              const fits=x>w*.44&&x<w-85&&y>135&&y<h-170&&!used.some(([u,v])=>Math.abs(x-u)<110&&Math.abs(y-v)<90);
+              node.hidden=!fits;
+              if(fits){node.style.transform="translate("+x+"px,"+y+"px)";used.push([x,y]);}
+            }
+          }
+        }
       };
       frame = requestAnimationFrame(render);
       const lost = (event: Event) => { event.preventDefault(); setStatus("error"); };
@@ -200,6 +216,9 @@ export default function SolarSystem({ locale, cinematic = false }: { locale: "en
   return <div className={`solar-experience${cinematic ? " solar-cinematic" : ""}`}>
     <div className="solar-topline"><span><i />{hi ? "सौरमंडल, अभी" : "The solar system, now"}</span>{at && <time dateTime={at}>{new Date(at).toLocaleString(hi ? "hi-IN" : "en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST</time>}</div>
     <div ref={host} className="solar-canvas" />
+    {cinematic&&status==="ready"&&<div ref={labels} className="sky-labels" aria-hidden="true">
+      {[2,4,5,3,6].map(i=><span key={i} data-body={i}><b>{hi?planets[i].hi:planets[i].name}</b></span>)}
+    </div>}
     {status !== "ready" && <div className="solar-fallback" role="status"><span className="solar-fallback-sun" /><p>{status === "loading" ? (hi ? "सौरमंडल तैयार हो रहा है…" : "Opening a window to our solar system…") : (hi ? "इस डिवाइस पर 3D उपलब्ध नहीं है। नीचे अपनी कुंडली बनाएं।" : "3D is unavailable on this device. You can still explore your birth chart.")}</p></div>}
     <div className="solar-controls"><span>{cinematic ? (hi ? "आगे बढ़ने के लिए स्क्रॉल करें" : "Scroll to journey through your sky") : (hi ? "घुमाने के लिए खींचें" : "Drag to explore")}</span><button type="button" disabled={status !== "ready"} aria-pressed={paused} onClick={() => { moving.current = paused; setPaused(!paused); }}>{paused ? (hi ? "गति चालू करें" : "Resume motion") : (hi ? "गति रोकें" : "Pause motion")}</button>{!cinematic && <button type="button" disabled={status !== "ready"} onClick={() => { api.current?.reset(); setSelected(-1); }}>{hi ? "पूरा दृश्य" : "Reset view"}</button>}</div>
     {!cinematic && <div className="solar-planets" role="group" aria-label={hi ? "ग्रह देखें" : "Explore a planet"}>{planets.map((p, i) => <button key={p.name} disabled={status !== "ready"} aria-pressed={selected === i} onClick={() => { api.current?.focus(i); setSelected(i); }}><i style={{ background: p.color }} />{hi ? p.hi : p.name}</button>)}</div>}

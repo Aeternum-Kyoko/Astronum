@@ -1,14 +1,23 @@
+import ReadingFocus from "../ReadingFocus";
+import {cookies} from "next/headers";
+import {birthInputSchema} from "@/lib/birthSchema";
 import Link from "next/link";
 import QuickKundaliForm from "@/components/QuickKundaliForm";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import type { Locale } from "@/lib/i18n/locale";
-import { fromBirthQuery, toBirthQuery, type BirthParams } from "@/lib/birthParams";
+import { fromBirthQuery, type BirthParams } from "@/lib/birthParams";
 import { getProfiles } from "@/lib/profiles";
 
 type RawParams = Record<string, string | string[] | undefined>;
 
 /** Birth details from a tool page's search params, or null to show the form. */
-export function birthFromParams(params: RawParams): BirthParams | null {
+export async function birthFromParams(params: RawParams): Promise<BirthParams | null> {
+  if(typeof params.profile==="string")return (await getProfiles()).find(p=>p.id===params.profile)??null;
+  if(typeof params.entry==="string"){
+    const raw=(await cookies()).get("astro-tool-"+params.entry)?.value;
+    if(!raw)return null;
+    try{return birthInputSchema.parse(JSON.parse(Buffer.from(raw,"base64url").toString()))}catch{return null}
+  }
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (typeof v === "string") q.set(k, v);
   return fromBirthQuery(q);
@@ -49,9 +58,11 @@ export default async function ToolShell({
                 {[birth.name, birth.date, birth.time, birth.place].filter(Boolean).join(", ")}
               </p>
             </div>
-            <Link href={path} className="text-sm font-semibold text-cream underline decoration-gold/60 underline-offset-4 hover:decoration-gold">
+            <details className="w-full"><summary className="text-sm font-semibold text-cream underline decoration-gold/60 underline-offset-4 hover:decoration-gold">
               {hi ? "विवरण बदलें" : "Change details"}
-            </Link>
+            </summary>
+              <QuickKundaliForm initial={birth} copy={{...form,title,submit}} target={path}/>
+            </details>
           </header>
         ) : (
           <header className="tool-entry-header mx-auto max-w-2xl text-center">
@@ -61,7 +72,7 @@ export default async function ToolShell({
           </header>
         )}
         {birth ? (
-          <div className="mt-8">{children}</div>
+          <ReadingFocus key={JSON.stringify(birth)}>{children}</ReadingFocus>
         ) : (
           <div className="atlas-tool-form mx-auto mt-10 max-w-md">
             {profiles.length > 0 && (
@@ -70,7 +81,7 @@ export default async function ToolShell({
                 <ul className="mt-2 flex flex-wrap justify-center gap-2">
                   {profiles.map((p) => (
                     <li key={p.id}>
-                      <Link href={`${path}?${toBirthQuery(p)}`} className={`inline-block rounded-full border px-4 py-2 text-sm font-semibold ${p.isDefault ? "border-gold bg-gold text-on-gold" : "border-border text-cream hover:border-gold"}`}>
+                      <Link href={`${path}?profile=${p.id}`} className={`inline-block rounded-full border px-4 py-2 text-sm font-semibold ${p.isDefault ? "border-gold bg-gold text-on-gold" : "border-border text-cream hover:border-gold"}`}>
                         {p.name} <span className={`text-xs font-normal ${p.isDefault ? "" : "text-muted"}`}>· {p.relation}</span>
                       </Link>
                     </li>

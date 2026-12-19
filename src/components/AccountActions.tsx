@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AUTH_CHANGED_EVENT } from "@/lib/safeRedirect";
+import {useLocale} from "@/lib/i18n/LocaleContext";
 import { RELATIONS } from "@/lib/relations";
 
 export function SignOutButton() {
+  const hi=useLocale()==="hi";
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,13 +32,14 @@ export function SignOutButton() {
       disabled={busy}
       className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-cream transition-colors hover:border-gold hover:text-gold-bright"
     >
-      {busy ? "Signing out…" : "Sign out"}
+      {hi?(busy?"लॉग आउट हो रहा है…":"लॉग आउट करें"):busy ? "Signing out…" : "Sign out"}
     </button>{error && <span role="alert" className="text-xs text-rose">{error}</span>}</>
   );
 }
 
 /** Two-step delete (no browser confirm dialog): first click arms it, second click deletes. */
 export function DeleteChartButton({ id, name }: { id: string; name: string }) {
+  const hi=useLocale()==="hi";
   const router = useRouter();
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,13 +74,14 @@ export function DeleteChartButton({ id, name }: { id: string; name: string }) {
         armed ? "border-rose bg-rose/10 text-rose" : "border-border text-muted hover:border-rose hover:text-rose"
       }`}
     >
-      {busy ? "Deleting…" : armed ? "Tap again to delete" : "Delete"}
+      {hi?(busy?"हटा रहे हैं…":armed?"हटाने की पुष्टि करें":"हटाएँ"):busy ? "Deleting…" : armed ? "Tap again to delete" : "Delete"}
     </button>{error && <span role="alert" className="text-xs text-rose">{error}</span>}</>
   );
 }
 
 /** Relation picker and "make default" for one saved profile. */
 export function ProfileControls({ id, relation, isDefault }: { id: string; relation: string; isDefault: boolean }) {
+  const hi=useLocale()==="hi";
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,15 +106,15 @@ export function ProfileControls({ id, relation, isDefault }: { id: string; relat
       <select id={`rel-${id}`} value={relation} disabled={busy} onChange={(e) => patch({ relation: e.target.value })} className="rounded-full border border-border bg-transparent px-3 py-1.5 text-xs text-cream">
         {RELATIONS.map((r) => (
           <option key={r} value={r}>
-            {r}
+            {hi?["स्वयं","जीवनसाथी","संतान","माता-पिता","भाई-बहन","मित्र","अन्य"][RELATIONS.indexOf(r)]:r}
           </option>
         ))}
       </select>
       {isDefault ? (
-        <span className="rounded-full bg-gold/15 px-3 py-1.5 text-xs font-semibold text-gold-bright">Default profile</span>
+        <span className="rounded-full bg-gold/15 px-3 py-1.5 text-xs font-semibold text-gold-bright">{hi?"मुख्य कुंडली":"Default profile"}</span>
       ) : (
         <button type="button" disabled={busy} onClick={() => patch({ isDefault: true })} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted hover:border-gold hover:text-gold-bright">
-          Make default
+          {hi?"मुख्य कुंडली बनाएँ":"Make default"}
         </button>
       )}
       {error && <span role="alert" className="text-xs text-rose">{error}</span>}
@@ -129,6 +133,7 @@ export type AlertPrefs = Record<(typeof ALERTS)[number]["key"], boolean>;
 
 /** Email alert toggles, saved as they change. */
 export function AlertSettings({ initial }: { initial: AlertPrefs }) {
+ const hi=useLocale()==="hi";
   const [prefs, setPrefs] = useState(initial);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -141,7 +146,7 @@ export function AlertSettings({ initial }: { initial: AlertPrefs }) {
     try {
       const res = await fetch("/api/account/notifications", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), signal: AbortSignal.timeout(30000) });
       if (!res.ok) throw new Error("Could not save preferences.");
-      setStatus("Saved");
+      setStatus(hi?"सहेजा गया":"Saved");
     } catch {
       setPrefs(previous);
       setStatus("Couldn't save — try again");
@@ -152,13 +157,13 @@ export function AlertSettings({ initial }: { initial: AlertPrefs }) {
   return (
     <div>
       <ul className="space-y-3">
-        {ALERTS.map((a) => (
+        {ALERTS.map((a,i) => (
           <li key={a.key}>
             <label className="flex cursor-pointer items-start gap-3">
               <input type="checkbox" disabled={busy} checked={prefs[a.key]} onChange={() => toggle(a.key)} className="mt-1 h-4 w-4 accent-[var(--color-gold)]" />
               <span>
-                <span className="block text-sm font-semibold text-cream">{a.label}</span>
-                <span className="block text-xs text-muted">{a.note}</span>
+                <span className="block text-sm font-semibold text-cream">{hi?["दैनिक राशिफल","दशा परिवर्तन","साढ़ेसाती और प्रमुख गोचर","त्योहार और व्रत"][i]:a.label}</span>
+                <span className="block text-xs text-muted">{hi?["हर सुबह मुख्य कुंडली का ताराबल और वर्तमान दशा।","नई अंतर्दशा शुरू होने से एक सप्ताह पहले।","साढ़ेसाती या ढैया आरंभ होने से पहले।","प्रमुख त्योहारों, एकादशी और पूर्णिमा से एक दिन पहले।"][i]:a.note}</span>
               </span>
             </label>
           </li>

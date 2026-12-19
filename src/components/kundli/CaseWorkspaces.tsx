@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import {useEffect,useState} from "react";
+import PlaceInput,{type PlaceSuggestion} from "../PlaceInput";
+import {listCharts,type StoredChart} from "@/lib/offlineCharts";
 import Link from "next/link";
 import { DateTime } from "luxon";
 import type { KundaliChart } from "@/lib/astrology/types";
@@ -24,7 +26,7 @@ import {
   type EventConfidence,
   type EventMatch,
 } from "@/lib/astrology/rectificationEvents";
-import { toBirthQuery } from "@/lib/birthParams";
+
 import { VARGA_KEYS, type VargaKey } from "@/lib/astrology/constants";
 import {
   chartRelationships,
@@ -61,7 +63,7 @@ export function CalculationWorkspace({ chart }: Props) {
           {
             label: "Sidereal ayanamsa",
             value: `${chart.ayanamsa.toFixed(6)}°`,
-            note: "Lahiri",
+            note: chart.ayanamsaId??"lahiri",
           },
           { label: "D1 reference", value: "Whole sign" },
           { label: "Chalit reference", value: "Sripati" },
@@ -99,7 +101,7 @@ export function CalculationWorkspace({ chart }: Props) {
             columns={["Method", "Convention"]}
             rows={[
               ["Planetary model", "Astronomy Engine · geocentric"],
-              ["Sidereal zodiac", "Lahiri"],
+              ["Sidereal zodiac", chart.ayanamsaId??"lahiri"],
               ["Lunar nodes", "Mean Rahu / Ketu"],
               ["D1 houses", "Whole sign"],
               ["Bhava Chalit", "Sripati"],
@@ -155,7 +157,7 @@ export function PrecisionWorkspace({ chart }: Props) {
   const [storageStatus, setStorageStatus] = useState("");
   const req = useCalculation<BirthSensitivity>(
     "/api/kundali/sensitivity",
-    { birth: chart.input, window },
+    { birth: chart.input,ayanamsa:chart.ayanamsaId, window },
     window !== null,
   );
   const r = req.data;
@@ -173,6 +175,7 @@ export function PrecisionWorkspace({ chart }: Props) {
           value={precision}
           onChange={(v) => {
             savePrecision(v);
+            setStorageStatus("");
             setWindow(null);
           }}
           items={[
@@ -206,12 +209,11 @@ export function PrecisionWorkspace({ chart }: Props) {
           onClick={() => setWindow(Number(precision))}
         >
           {window !== null && req.loading
-            ? "Testing nearby times…"
-            : "Test this interval"}
+            ? L("Testing nearby times…","निकट समय की जाँच जारी है…")
+            : L("Test this interval","इस अंतराल की जाँच करें")}
         </button>
         <p className="research-caption">
-          One-minute samples preserve recorded seconds. An exact-time selection
-          tests only the entered instant.
+          {L("One-minute samples preserve recorded seconds. An exact-time selection tests only the entered instant.","हर मिनट की गणना में दर्ज सेकंड वही रहते हैं। सटीक समय चुनने पर केवल उसी क्षण की जाँच होगी।")}
         </p>
       </Panel>
       {window !== null &&
@@ -310,15 +312,18 @@ export function PrecisionWorkspace({ chart }: Props) {
         ) : null)}
       <Link
         className="research-action"
-        href={`/rectification?${toBirthQuery(chart.input)}`}
+        href={`/rectification?record=${typeof location==="undefined"?"":new URLSearchParams(location.search).get("record")??""}`}
       >
-        Open event-based birth-time rectification
+        {L("Open event-based birth-time rectification","घटनाओं से जन्म समय का शोधन करें")}
       </Link>
     </Research>
   );
 }
 
 export function JournalWorkspace({ chart }: Props) {
+ const {L,hi}=useResearchCopy();
+ const eventName=(kind:EventKind)=>hi?["विवाह या सगाई","पहली नौकरी, पदोन्नति या व्यापार का आरंभ","संतान का जन्म","स्नातक या उपाधि","घर या वाहन की खरीद","विदेश या दूर स्थान पर जाना","पिता की गंभीर बीमारी या निधन","माता की गंभीर बीमारी या निधन","दुर्घटना, शल्य चिकित्सा या गंभीर बीमारी","तलाक या अलगाव"][EVENT_KEYS.indexOf(kind)]:EVENT_KINDS[kind].label;
+
   const [stored, save] = useDeviceStore<JournalEvent[]>(
     journalKey(chart.input),
     [],
@@ -341,6 +346,7 @@ export function JournalWorkspace({ chart }: Props) {
   );
   const matches = reviewBody ? req.data?.runs[0]?.best.events : [];
   const persist = (next: JournalEvent[]) => {
+    setError("");
     const ok = save(next);
     setReviewBody(null);
     setStatus(
@@ -352,6 +358,7 @@ export function JournalWorkspace({ chart }: Props) {
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setStatus("");
     const result = journalEventSchema.safeParse({
       id: crypto.randomUUID(),
       kind,
@@ -408,20 +415,20 @@ export function JournalWorkspace({ chart }: Props) {
         <form onSubmit={add}>
           <div className="research-grid">
             <label>
-              Event
+              {L("Event","घटना")}
               <select
                 value={kind}
                 onChange={(e) => setKind(e.target.value as EventKind)}
               >
                 {EVENT_KEYS.map((k) => (
                   <option key={k} value={k}>
-                    {EVENT_KINDS[k].label}
+                    {eventName(k)}
                   </option>
                 ))}
               </select>
             </label>
             <label>
-              Date precision
+              {L("Date precision","तिथि की सटीकता")}
               <select
                 value={precision}
                 onChange={(e) => {
@@ -429,13 +436,13 @@ export function JournalWorkspace({ chart }: Props) {
                   setDate("");
                 }}
               >
-                <option value="day">Exact day</option>
-                <option value="month">Month only</option>
-                <option value="year">Year only</option>
+                <option value="day">{L("Exact day","सटीक दिन")}</option>
+                <option value="month">{L("Month only","केवल महीना")}</option>
+                <option value="year">{L("Year only","केवल वर्ष")}</option>
               </select>
             </label>
             <label>
-              Event date
+              {L("Event date","घटना की तिथि")}
               <input
                 required
                 type={
@@ -452,20 +459,20 @@ export function JournalWorkspace({ chart }: Props) {
               />
             </label>
             <label>
-              Evidence reliability
+              {L("Evidence reliability","प्रमाण की विश्वसनीयता")}
               <select
                 value={confidence}
                 onChange={(e) =>
                   setConfidence(e.target.value as EventConfidence)
                 }
               >
-                <option value="high">Documented</option>
-                <option value="medium">Remembered</option>
-                <option value="low">Uncertain</option>
+                <option value="high">{L("Documented","प्रमाणित")}</option>
+                <option value="medium">{L("Remembered","स्मृति के आधार पर")}</option>
+                <option value="low">{L("Uncertain","अनिश्चित")}</option>
               </select>
             </label>
             <label>
-              Importance · 1 to 5
+              {L("Importance · 1 to 5","महत्व · 1 से 5")}
               <input
                 type="number"
                 min={1}
@@ -475,7 +482,7 @@ export function JournalWorkspace({ chart }: Props) {
               />
             </label>
             <label>
-              Private note
+              {L("Private note","निजी टिप्पणी")}
               <textarea
                 value={note}
                 maxLength={500}
@@ -484,7 +491,7 @@ export function JournalWorkspace({ chart }: Props) {
             </label>
           </div>
           <button type="submit" disabled={events.length >= 12}>
-            Save milestone
+            {L("Save milestone","घटना सहेजें")}
           </button>
         </form>
         {error && (
@@ -503,7 +510,7 @@ export function JournalWorkspace({ chart }: Props) {
           <div className="research-stages">
             {events.map((e) => (
               <article key={e.id} className="research-stage">
-                <h4>{EVENT_KINDS[e.kind].label}</h4>
+                <h4>{eventName(e.kind)}</h4>
                 <small>
                   {e.date} · {e.precision} · {e.confidence} reliability ·
                   importance {e.importance}/5
@@ -527,7 +534,7 @@ export function JournalWorkspace({ chart }: Props) {
             disabled={!events.length || (reviewBody !== null && req.loading)}
             onClick={() =>
               setReviewBody({
-                birth: chart.input,
+                birth: chart.input,ayanamsa:chart.ayanamsaId,
                 window: 0,
                 events: events.map(
                   ({ kind, date, precision, confidence, importance }) => ({
@@ -541,13 +548,13 @@ export function JournalWorkspace({ chart }: Props) {
               })
             }
           >
-            Review links at the entered birth time
+            {L("Review links at the entered birth time","दर्ज जन्म समय पर संबंध जाँचें")}
           </button>
           <Link
             className="research-action"
-            href={`/rectification?${toBirthQuery(chart.input)}&journal=1`}
+            href={`/rectification?record=${typeof location==="undefined"?"":new URLSearchParams(location.search).get("record")??""}&journal=1`}
           >
-            Use journal in rectification
+            {L("Use journal in rectification","जन्म समय शोधन में उपयोग करें")}
           </Link>
         </div>
       </Panel>
@@ -573,14 +580,36 @@ export function JournalWorkspace({ chart }: Props) {
               A retrospective rule match does not validate the birth time.
             </p>
           </Panel>
-        ) : null)}
+        ) : (
+          <Empty text="No timing matches for the saved milestones." />
+        ))}
     </Research>
   );
 }
 
+function SecondPerson({chart,submit,clear}:{chart:KundaliChart;submit:(value:KundaliChart["input"])=>void;clear:()=>void}){
+ const [recent,setRecent]=useState<StoredChart[]>([]);
+ const [place,setPlace]=useState<PlaceSuggestion|null>(null);
+ const [name,setName]=useState(""),[date,setDate]=useState(""),[time,setTime]=useState("");
+ const [approx,setApprox]=useState(false);
+ useEffect(()=>{void listCharts().then(setRecent).catch(()=>setRecent([]))},[]);
+ return <form className="second-person" onSubmit={e=>{e.preventDefault();if(!place?.timezone||!name.trim())return;
+ submit({name:name.trim(),date,time,place:place.displayName,timezone:place.timezone,latitude:place.latitude,longitude:place.longitude,timeAccuracy:approx?"approximate":"recorded"})}}>
+ <strong>Compare {chart.input.name} with another person · {chart.ayanamsaId}</strong>
+ <div>{recent.map(c=><button type="button" key={c.key} onClick={()=>{
+ const b=c.input;setName(b.name);setDate(b.date);setTime(b.time);setApprox(b.timeAccuracy==="approximate");
+ setPlace({displayName:b.place,timezone:b.timezone,latitude:b.latitude,longitude:b.longitude});submit(b)}}>{c.input.name} · {c.input.date} · {c.input.time} · {c.input.place} · {c.input.timeAccuracy??"recorded"}</button>)}</div>
+ <label>Name<input required maxLength={100} value={name} onChange={e=>{setName(e.target.value);clear()}}/></label>
+ <label>Birth date<input type="date" required value={date} onChange={e=>{setDate(e.target.value);clear()}}/></label>
+ <label>Local time<input type="time" step={1} required value={time} onChange={e=>{setTime(e.target.value);clear()}}/></label>
+ <div><PlaceInput selected={place} onSelect={p=>{setPlace(p);clear()}}/></div>
+ <label><input type="checkbox" checked={approx} onChange={e=>{setApprox(e.target.checked);clear()}}/> Approximate time</label>
+ <button type="submit" disabled={!place?.timezone||!name.trim()}>Compare people</button>
+ </form>
+}
 export function ComparisonWorkspace({ chart }: Props) {
   const a = useAnalysis()!;
-  const [kind, setKind] = useState<"divisions" | "time">("divisions");
+  const [kind, setKind] = useState<"divisions" | "time"|"people">("divisions");
   const [left, setLeft] = useState<VargaKey>("D1");
   const [right, setRight] = useState<VargaKey>("D9");
   const [timeVarga, setTimeVarga] = useState<VargaKey>("D9");
@@ -600,13 +629,13 @@ export function ComparisonWorkspace({ chart }: Props) {
     request !== null,
   );
   const second =
-    kind === "time"
+    kind !== "divisions"
       ? request && !req.loading
         ? req.data?.chart
         : null
       : chart;
   const keys: [VargaKey, VargaKey] =
-    kind === "time" ? [timeVarga, timeVarga] : [left, right];
+    kind !== "divisions" ? [timeVarga, timeVarga] : [left, right];
   const charts = second ? [chart, second] : [];
   const choose = (pick: InspectionPick, index: number) => {
     const same =
@@ -630,26 +659,32 @@ export function ComparisonWorkspace({ chart }: Props) {
           label="Comparison type"
           value={kind}
           onChange={(v) => {
-            setKind(v);
+            setKind(v);setRequest(null);if(v==="people")setTimeVarga("D1");
+            setSelected(null);
             setOpen(false);
           }}
           items={[
             { key: "divisions", label: "Divisional charts" },
-            { key: "time", label: "Birth-time candidates" },
+            { key: "time", label: "Birth-time candidates" },{key:"people",label:"Two people"},
           ]}
         />
         <div className="research-controls">
+          {kind==="people"&&<SecondPerson chart={chart} clear={()=>{setRequest(null);setOpen(false);setSelected(null)}} submit={b=>{setSelected(null);setOpen(false);setRequest({...b,locale,ayanamsa:chart.ayanamsaId})}}/>}
           {kind === "divisions" ? (
             <>
               {[
-                { label: "First chart", value: left, set: setLeft },
-                { label: "Second chart", value: right, set: setRight },
+                { label:locale==="hi"?"पहली कुंडली":"First chart", value: left, set: setLeft },
+                { label:locale==="hi"?"दूसरी कुंडली":"Second chart", value: right, set: setRight },
               ].map((c) => (
                 <label key={c.label}>
                   {c.label}
                   <select
                     value={c.value}
-                    onChange={(e) => c.set(e.target.value as VargaKey)}
+                    onChange={(e) => {
+                      c.set(e.target.value as VargaKey);
+                      setSelected(null);
+                      setOpen(false);
+                    }}
                   >
                     {VARGA_KEYS.map((k) => (
                       <option key={k}>{k}</option>
@@ -661,25 +696,30 @@ export function ComparisonWorkspace({ chart }: Props) {
           ) : (
             <>
               <label>
-                Chart at both times
+                {kind==="people"?"Chart for both people":"Chart at both times"}
                 <select
                   value={timeVarga}
-                  onChange={(e) => setTimeVarga(e.target.value as VargaKey)}
+                  onChange={(e) => {
+                    setTimeVarga(e.target.value as VargaKey);
+                    setSelected(null);
+                    setOpen(false);
+                  }}
                 >
                   {VARGA_KEYS.map((k) => (
                     <option key={k}>{k}</option>
                   ))}
                 </select>
               </label>
-              <label>
+              {kind==="time"&&<><label>
                 Minutes from entered time
                 <input
                   type="number"
                   min={-120}
                   max={120}
-                  value={offset}
+                  value={Number.isFinite(offset) ? offset : ""}
                   onChange={(e) => {
-                    setOffset(Number(e.target.value));
+                    setOffset(e.target.valueAsNumber);
+                    setSelected(null);
                     setRequest(null);
                     setOpen(false);
                   }}
@@ -698,7 +738,7 @@ export function ComparisonWorkspace({ chart }: Props) {
                     { zone: chart.input.timezone },
                   ).plus({ minutes: offset });
                   setRequest({
-                    ...chart.input,
+                    ...chart.input,ayanamsa:chart.ayanamsaId,
                     date: at.toISODate(),
                     time: at.toFormat(
                       chart.input.time.length > 5 ? "HH:mm:ss" : "HH:mm",
@@ -708,7 +748,7 @@ export function ComparisonWorkspace({ chart }: Props) {
                 }}
               >
                 Calculate candidate
-              </button>
+              </button></>}
             </>
           )}
           <button
@@ -716,7 +756,7 @@ export function ComparisonWorkspace({ chart }: Props) {
             aria-pressed={aspects}
             onClick={() => setAspects(!aspects)}
           >
-            Show aspects · {aspects ? "On" : "Off"}
+            {locale==="hi"?(aspects?"दृष्टि चालू":"दृष्टि बंद"):"Show aspects · "+(aspects?"On":"Off")}
           </button>
           <ChartStyleButtons
             value={a.style}
@@ -724,15 +764,15 @@ export function ComparisonWorkspace({ chart }: Props) {
           />
         </div>
       </Panel>
-      {kind === "time" && request && req.loading ? (
-        <Empty text="Calculating the alternative birth time…" />
-      ) : kind === "time" && request !== null && req.error ? (
+      {kind !== "divisions" && request && req.loading ? (
+        <Empty text="Calculating the comparison chart…" />
+      ) : kind !== "divisions" && request !== null && req.error ? (
         <div role="alert" className="research-error">
           {req.error}
           <button onClick={req.retry}>Retry</button>
         </div>
       ) : !second ? (
-        <Empty text="Calculate a candidate to open both charts. The original birth details stay unchanged." />
+        <Empty text={kind==="people"?"Choose a recent chart or enter birth details and select a city.":"Calculate a candidate to open both charts. The original birth details stay unchanged."} />
       ) : (
         <>
           <Panel title="Read the two charts together">
@@ -743,7 +783,7 @@ export function ComparisonWorkspace({ chart }: Props) {
                 return (
                   <article key={index}>
                     <h4>
-                      {key} · {c.input.date} {c.input.time}
+                      {c.input.name} · {key} · {c.input.date} {c.input.time} · {c.input.place} · {c.input.timeAccuracy??"recorded"}
                     </h4>
                     <div className="research-chart">
                       <KundliChart
@@ -758,7 +798,13 @@ export function ComparisonWorkspace({ chart }: Props) {
                         relationships={
                           selected && open && aspects
                             ? chartRelationships(
-                                inspectChart(c, key, selected, a.at),
+                                inspectChart(
+                                  c,
+                                  key,
+                                  selected,
+                                  a.at,
+                                  a.aspectMethod,
+                                ),
                               )
                             : null
                         }
@@ -788,8 +834,8 @@ export function ComparisonWorkspace({ chart }: Props) {
               caption="Positions belong to each named chart"
               columns={[
                 "Planet",
-                `${keys[0]} · original`,
-                `${keys[1]} · ${kind === "time" ? "candidate" : "comparison"}`,
+                `${keys[0]} · ${chart.input.name}`,
+                `${keys[1]} · ${kind==="people"?second.input.name:kind === "time" ? "candidate" : "comparison"}`,
               ]}
               rows={chart.planets.map((p) => [
                 p.planet,
@@ -808,10 +854,10 @@ export function ComparisonWorkspace({ chart }: Props) {
           </Panel>
         </>
       )}
-      <p className="research-caption">
+      {kind==="time"&&<p className="research-caption">
         A visual difference alone does not establish the correct birth time. Use
         documented events and the reliability assessment for that investigation.
-      </p>
+      </p>}
     </Research>
   );
 }

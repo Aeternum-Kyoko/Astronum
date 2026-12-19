@@ -11,7 +11,7 @@ import { personalDay, HOUSE_TOPIC, TARAS } from "@/lib/astrology/personalDaily";
 import { getDignity } from "@/lib/astrology/dignity";
 import { transitMarkers } from "@/lib/astrology/chartMarkers";
 import { SIGNS } from "@/lib/astrology/constants";
-import { toBirthQuery } from "@/lib/birthParams";
+import OpenChart from "@/components/OpenChart";
 import { formatSpan } from "@/lib/astrology/dashaTree";
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ const DAYS = ["yesterday", "today", "tomorrow"] as const;
 
 export default async function PersonalHoroscopePage({ searchParams }: PageProps<"/horoscope/personal">) {
   const params = await searchParams;
-  const birth = birthFromParams(params);
+  const birth = await birthFromParams(params);
   let body: React.ReactNode = null;
 
   if (birth) {
@@ -36,7 +36,7 @@ export default async function PersonalHoroscopePage({ searchParams }: PageProps<
     const noon = DateTime.fromISO(date, { zone: birth.timezone }).set({ hour: 12 }).toJSDate();
     const day = personalDay(chart, transits, noon);
     const moon = chart.planets.find((p) => p.planet === "Moon")!;
-    const base = `/horoscope/personal?${toBirthQuery(birth)}`;
+    const base = `/horoscope/personal?${typeof params.profile==="string"?"profile="+encodeURIComponent(params.profile):"entry="+encodeURIComponent(String(params.entry??""))}`;
     const activeDay = label?.toLowerCase() ?? null;
 
     const marks = transitMarkers(transits.positions);
@@ -132,9 +132,9 @@ export default async function PersonalHoroscopePage({ searchParams }: PageProps<
                 </li>
               ))}
             </ul>
-            <Link href={`/kundali?${toBirthQuery(birth)}&tab=dashas`} className="mt-3 inline-block text-xs font-semibold text-gold-bright hover:underline">
+            <OpenChart input={birth} tab="dashas" className="mt-3 inline-block text-xs font-semibold text-gold-bright hover:underline">
               Open all dasha levels down to Prana
-            </Link>
+            </OpenChart>
           </section>
         </div>
 

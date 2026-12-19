@@ -1,6 +1,6 @@
 import type { KundaliChart } from "./types";
 import { SIGN_LORDS, SIGNS, type PlanetName, type VargaKey } from "./constants";
-import { getAspectedHouses } from "./aspects";
+import { aspectDistances, type AspectMethod } from "./aspectMethod";
 import { getDignity } from "./dignity";
 import { readHouses, readPlanets, readConjunctions, type VargaContext } from "./vargaReading";
 import { periodsAt } from "./dashaTree";
@@ -25,7 +25,7 @@ export function chartRelationships(detail: ReturnType<typeof inspectChart>): Cha
 }
 
 /** All house/sign relationships here belong to the named chart, never an implicit D1 fallback. */
-export function inspectChart(chart: KundaliChart, key: VargaKey, pick: InspectionPick | null, at: Date) {
+export function inspectChart(chart: KundaliChart, key: VargaKey, pick: InspectionPick | null, at: Date, method: AspectMethod = "parashari") {
   const division = chart.divisionalCharts[key];
   const ascendant = key === "D1" ? chart.ascendant.signIndex : division.ascendant.signIndex;
   const planets = (key === "D1" ? chart.planets : division.planets).map(p => ({
@@ -37,9 +37,9 @@ export function inspectChart(chart: KundaliChart, key: VargaKey, pick: Inspectio
   const signIndex = (ascendant + house - 1) % 12;
   const lord = SIGN_LORDS[signIndex] as PlanetName;
   const occupants = planets.filter(p => p.house === house);
-  const incoming = planets.filter(p => p.signIndex !== signIndex && getAspectedHouses(p.planet).includes(((signIndex - p.signIndex + 12) % 12) + 1));
-  const outgoing = planet ? getAspectedHouses(planet.planet).map(distance => ((planet.house + distance - 2) % 12) + 1) : [];
-  const ctx: VargaContext = { varga: key, ascendantSignIndex: ascendant, planets, natalSigns: Object.fromEntries(chart.planets.map(p => [p.planet, p.signIndex])), natalLords: chart.houseLords };
+  const incoming = planets.filter(p => p.signIndex !== signIndex && aspectDistances(p.planet,p.signIndex,method).includes(((signIndex - p.signIndex + 12) % 12) + 1));
+  const outgoing = planet ? aspectDistances(planet.planet,planet.signIndex,method).map(distance => ((planet.house + distance - 2) % 12) + 1) : [];
+  const ctx: VargaContext = { aspectMethod: method, varga: key, ascendantSignIndex: ascendant, planets, natalSigns: Object.fromEntries(chart.planets.map(p => [p.planet, p.signIndex])), natalLords: chart.houseLords };
   const planetReading = key !== "D2" && planet ? readPlanets(ctx).find(p => p.planet === planet.planet) ?? null : null;
   const houseReading = key !== "D2" ? readHouses(ctx).find(h => h.house === house) ?? null : null;
   const related = new Set<PlanetName>(planet ? [planet.planet] : [lord, ...occupants.map(p => p.planet), ...incoming.map(p => p.planet)]);

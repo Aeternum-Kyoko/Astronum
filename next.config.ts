@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // The development badge otherwise covers the phone's Home tab.
   devIndicators: false,
+  ...(process.env.ASTRONUM_PACKAGE === "1" ? { output: "standalone" as const } : {}),
   // geo-tz reads binary boundary files at runtime; bundling it breaks exact coastal lookups.
   serverExternalPackages: ["geo-tz"],
   outputFileTracingIncludes: {
@@ -14,6 +15,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {source:"/:path*",headers:[{key:"Referrer-Policy",value:"no-referrer"}]},
       {
         // The palm reader's model and WASM runtime (~30 MB): cache for a week so repeat visits load instantly.
         source: "/mediapipe/:path*",

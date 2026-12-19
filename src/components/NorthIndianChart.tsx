@@ -1,3 +1,4 @@
+import AspectLines from "./AspectLines";
 import { useId } from "react";
 import type { Dignity } from "@/lib/astrology/dignity";
 import { A, B, C, D, HOUSE_BOXES, HOUSE_POLYGONS, P1, P2, P3, P4, PLANET_GLYPH, SIGN_ANCHORS, layoutHouse, markerText, planetAbbr, polygonPoints } from "@/lib/chartGeometry";
@@ -28,7 +29,7 @@ interface ChartPlanet {
   nakshatra?: string;
 }
 
-export type ChartPick = { kind: "planet"; planet: string } | { kind: "house"; house: number };
+export type ChartPick = { kind: "planet"; planet: string; layer?: "natal" | "transit" } | { kind: "house"; house: number };
 
 const keyActivate = (fn: () => void) => (e: React.KeyboardEvent) => {
   if (e.key === "Enter" || e.key === " ") {
@@ -67,7 +68,18 @@ export default function NorthIndianChart({
   const hi = locale === "hi";
   const tr = (s: string) => (hi ? term("hi", s) : s);
   const byHouse = new Map<number, ChartPlanet[]>();
-  const center = (house: number) => { const [x0, y0, x1, y1] = HOUSE_BOXES[house - 1]; return [(x0 + x1) / 2, (y0 + y1) / 2] as const; };
+  function center(house:number):readonly [number,number] {
+    const occupants=byHouse.get(house)??[];
+    if(selected?.kind==="planet" && house===relationships?.focusHouse){
+      const index=occupants.findIndex(p=>p.planet===selected.planet&&(!selected.layer||selected.layer===p.layer));
+      if(index>=0){
+        const [x,y]=layoutHouse(house,occupants.length,house===1?12:0).points[index];
+        return [x,y-4];
+      }
+    }
+    const [x0,y0,x1,y1]=HOUSE_BOXES[house-1];
+    return [(x0+x1)/2,(y0+y1)/2];
+  }
   for (const p of planets) {
     const list = byHouse.get(p.house) ?? [];
     list.push(p);
@@ -75,7 +87,7 @@ export default function NorthIndianChart({
   }
 
   return (
-    <svg viewBox="0 0 400 400" className="chart-draw mx-auto w-full max-w-md overflow-visible" role="img" aria-label={ariaLabel ?? (hi ? "जन्म कुंडली, उत्तर भारतीय शैली" : "Birth chart, North Indian style")}>
+    <svg viewBox="0 0 400 400" className="chart-draw mx-auto w-full max-w-md overflow-visible" role={onPick?"group":"img"} aria-label={ariaLabel ?? (hi ? "जन्म कुंडली, उत्तर भारतीय शैली" : "Birth chart, North Indian style")}>
       <defs>
         <radialGradient id={`${id}-bg`} cx="50%" cy="45%" r="75%">
           <stop offset="0%" style={{ stopColor: "var(--chart-top)" }} />
@@ -95,10 +107,19 @@ export default function NorthIndianChart({
         <line x1={B[0] - 7} y1={B[1] + 7} x2={D[0] + 7} y2={D[1] - 7} className="chart-stroke" pathLength={1} />
         <polygon points={`${P1[0]},${P1[1] + 7} ${P2[0] - 7},${P2[1]} ${P3[0]},${P3[1] - 7} ${P4[0] + 7},${P4[1]}`} className="chart-stroke" pathLength={1} />
       </g>
-      {relationships && <g className="chart-relation-lines" aria-hidden="true" pointerEvents="none">
-        {relationships.incoming.map(({ planet, house }) => <line key={`in-${planet}`} x1={center(house)[0]} y1={center(house)[1]} x2={center(relationships.focusHouse)[0]} y2={center(relationships.focusHouse)[1]} stroke="var(--workspace-teal, #73b8aa)" strokeWidth="1.5" strokeDasharray="4 5" opacity=".48" />)}
-        {relationships.outgoing.map(house => <line key={`out-${house}`} x1={center(relationships.focusHouse)[0]} y1={center(relationships.focusHouse)[1]} x2={center(house)[0]} y2={center(house)[1]} stroke="var(--color-gold-bright)" strokeWidth="1.25" opacity=".4" />)}
-      </g>}
+      {relationships && <>
+        <defs>
+          <mask id={id+"-labels"} maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
+            <rect width="400" height="400" fill="white"/>
+            {SIGN_ANCHORS.map(([x,y],index)=><rect key={index} x={x-7} y={y-7} width="14" height="14" fill="black"/>)}
+            {Array.from(byHouse.entries()).map(([house,group])=>{
+              const {points,scale}=layoutHouse(house,group.length,house===1?12:0);
+              return points.map(([x,y],i)=><rect key={house+"-"+i} x={x-19*scale} y={y-14*scale} width={38*scale} height={19*scale} rx="3" fill="black"/>);
+            })}
+          </mask>
+        </defs>
+        <g mask={"url(#"+id+"-labels)"}><AspectLines links={relationships} center={center}/></g>
+      </>}
 
       {HOUSE_POLYGONS.map((polygon, i) => {
         const houseNumber = i + 1;
@@ -111,7 +132,7 @@ export default function NorthIndianChart({
         const relatedOutgoing = relationships?.outgoing.includes(houseNumber);
         // Planets are laid out in a grid that always fits inside the house, shrinking only when crowded.
         const layout = layoutHouse(houseNumber, occupants.length, isAscendant ? 12 : 0);
-        const fs = (glyphs ? 16 : 14) * layout.scale;
+        const fs = (glyphs ? 17 : 15) * layout.scale;
 
         return (
           <g key={houseNumber}>
@@ -119,7 +140,7 @@ export default function NorthIndianChart({
               points={polygonPoints(polygon)}
               fill={picked || relatedFocus ? "color-mix(in oklab, var(--color-gold) 16%, transparent)" : isAscendant ? `url(#${id}-lagna)` : "transparent"}
               stroke={relatedFocus ? "var(--color-gold-bright)" : relatedOutgoing ? "var(--color-gold)" : "none"}
-              strokeWidth={relatedFocus ? 2 : 1}
+              strokeWidth={relatedFocus ? 1.35 : 1}
               {...(onPick
                 ? {
                     role: "button",
@@ -131,24 +152,29 @@ export default function NorthIndianChart({
                   }
                 : {})}
             />
-            <text x={sx} y={sy} textAnchor="middle" dominantBaseline="middle" fontSize="11" fontWeight="600" fill="var(--color-muted)" opacity="0.85" className="chart-fade" style={{ fontVariantNumeric: "tabular-nums" }}>
+            <text x={sx} y={sy} textAnchor="middle" dominantBaseline="middle" fontSize="12" fontWeight="600" fill="var(--color-muted)" opacity="1" className="chart-fade" style={{ fontVariantNumeric: "tabular-nums" }}>
               {signNumber}
             </text>
             {occupants.map((p, idx) => {
               const marks = p.markers ?? (p.retrograde ? "R" : "");
-              const isPicked = selected?.kind === "planet" && selected.planet === p.planet;
-              const isLord = relationships?.lord === p.planet && p.layer !== "transit";
-              const isIncoming = relationships?.incoming.some(item => item.planet === p.planet) && p.layer !== "transit";
+              const isPicked = selected?.kind === "planet" && selected.planet === p.planet && (!selected.layer || selected.layer===p.layer);
+              const isLord = selected?.kind!=="planet" && relationships?.lord === p.planet && p.layer !== "transit";
+              const isIncoming = relationships?.incoming.some(item => item.planet === p.planet && item.house===houseNumber);
+              const halfWidth=(p.layer?24:p.degreeInSign!==undefined&&layout.degrees?19:14)*layout.scale;
               return (
-                <text
-                  key={`${p.layer ?? "natal"}-${p.planet}`}
+                <g key={`${p.layer ?? "natal"}-${p.planet}`}>
+                  {isPicked&&<rect className="picked-planet-bg" pointerEvents="none"
+                    x={layout.points[idx][0]-halfWidth} y={layout.points[idx][1]-fs*1.03}
+                    width={halfWidth*2} height={fs*1.34} rx={fs*.36}/>}
+                <text data-planet-focus={isPicked?"selected":selected?.kind!=="planet"?undefined:isIncoming?"source":relatedOutgoing?"target":"muted"}
                   x={layout.points[idx][0]}
                   y={layout.points[idx][1]}
                   textAnchor="middle"
                   fontSize={fs}
-                  fontWeight="600"
+                  fontWeight={isPicked?"800":"600"}
+                  aria-pressed={onPick?isPicked:undefined}
                   className={onPick ? "chart-fade cursor-pointer outline-none" : "chart-fade"}
-                  fill={isLord ? "var(--color-gold-bright)" : isIncoming ? "var(--workspace-teal, #73b8aa)" : p.layer === "transit" ? "var(--chart-transit-color, #55B6A4)" : p.layer === "natal" ? "var(--chart-natal-color, var(--color-gold-bright))" : p.dignity ? DIGNITY_COLOR[p.dignity] : "var(--color-cream)"}
+                  fill={isLord ? "var(--color-gold-bright)" : isIncoming ? "var(--aspect-incoming, #73b8aa)" : p.layer === "transit" ? "var(--chart-transit-color, #55B6A4)" : p.layer === "natal" ? "var(--chart-natal-color, var(--color-gold-bright))" : p.dignity ? DIGNITY_COLOR[p.dignity] : "var(--color-cream)"}
                   textDecoration={isPicked || isLord || isIncoming ? "underline" : undefined}
                   style={glyphs ? { fontFamily: "'Noto Sans Symbols 2','Segoe UI Symbol','Apple Symbols',serif" } : undefined}
                   {...(onPick
@@ -158,9 +184,9 @@ export default function NorthIndianChart({
                         "aria-label": `${p.layer === "transit" ? "Transit " : "Natal "}${tr(p.planet)}`,
                         onClick: (e: React.MouseEvent) => {
                           e.stopPropagation();
-                          onPick({ kind: "planet", planet: p.planet });
+                          onPick({ kind: "planet", planet: p.planet, layer:p.layer });
                         },
-                        onKeyDown: keyActivate(() => onPick({ kind: "planet", planet: p.planet })),
+                        onKeyDown: keyActivate(() => onPick({ kind: "planet", planet: p.planet, layer:p.layer })),
                       }
                     : {})}
                 >
@@ -179,7 +205,7 @@ export default function NorthIndianChart({
                   </title>
                   {p.layer === "transit" ? "◇" : p.layer === "natal" ? "●" : ""}{glyphs ? PLANET_GLYPH[p.planet] : planetAbbr(p.planet, locale)}
                   {p.degreeInSign !== undefined && layout.degrees && (
-                    <tspan fontSize={8.5 * layout.scale} fontWeight="400" fill="var(--color-muted)" dx="2" style={{ fontVariantNumeric: "tabular-nums", fontFamily: "inherit" }}>
+                    <tspan fontSize={10 * layout.scale} fontWeight="400" fill="var(--color-muted)" dx="2" style={{ fontVariantNumeric: "tabular-nums", fontFamily: "inherit" }}>
                       {Math.floor(p.degreeInSign)}°
                     </tspan>
                   )}
@@ -192,11 +218,11 @@ export default function NorthIndianChart({
                       ))}
                     </tspan>
                   )}
-                </text>
+                </text></g>
               );
             })}
             {isAscendant && (
-              <text x={200} y={160} textAnchor="middle" fontSize="9" fontWeight="600" letterSpacing="0.6" fill="var(--color-gold-bright)" className="chart-fade">
+              <text x={200} y={160} textAnchor="middle" fontSize="10.5" fontWeight="600" letterSpacing="0.6" fill="var(--color-gold-bright)" className="chart-fade">
                 {hi ? "लग्न" : "Lagna"}
               </text>
             )}

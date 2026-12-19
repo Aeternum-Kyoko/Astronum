@@ -12,16 +12,13 @@ export const metadata: Metadata = {
 export default function HindiPalmistryPage() {
   return (
     <section className="relative">
-      <div className="relative mx-auto max-w-5xl px-5 py-14 md:py-20">
+      <div className="relative mx-auto max-w-6xl px-4 pt-7 pb-28 md:pt-10">
         <header className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold text-gold-bright">हस्तरेखा · हस्त सामुद्रिक शास्त्र</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-cream md:text-5xl">अपनी हथेली पढ़ें, लाइव</h1>
-          <p className="mt-4 text-base leading-relaxed text-muted">
-            खुली हथेली कैमरे को दिखाएँ। हाथ हिलाते समय रेखाएँ बनती दिखती हैं और कई फ़्रेम से स्थिर होती हैं; तस्वीर साफ़ और समान रोशनी में होते
-            ही फ़ोटो अपने-आप ली जाती है और आपकी रेखाएँ, पर्वत, हाथ का आकार और उँगलियाँ पढ़ी जाती हैं।
-          </p>
+          <p className="mt-3 text-base leading-relaxed text-muted">हस्तरेखाएँ, पर्वत और उँगलियाँ समझें। आपकी तस्वीर आपके डिवाइस पर ही रहती है।</p>
         </header>
-        <div className="mt-10">
+        <div className="mt-6">
           <PalmReader locale="hi" />
         </div>
         <section className="card-edge mt-10 rounded-2xl p-6 text-sm leading-relaxed text-muted">

@@ -4,7 +4,7 @@
  * - Pages are network-first, falling back to the last copy seen, then to /offline.
  * - API calls, admin and account pages are never cached.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const OFFLINE = "/offline";
@@ -42,6 +42,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (req.mode === "navigate" && (url.search || /^\/(hi\/)?(account|login|signup|today|horoscope\/personal|rudraksha|sade-sati|nakshatra-finder|varshphal)(\/|$)/.test(url.pathname))) return;
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)

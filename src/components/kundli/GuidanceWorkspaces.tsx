@@ -1,4 +1,6 @@
 "use client";
+import { researchHindi } from "@/lib/i18n/researchHindi";
+import { useLocale } from "@/lib/i18n/LocaleContext";
 import { useMemo, useState } from "react";
 import type { KundaliChart } from "@/lib/astrology/types";
 import { computeRemedies, PLANET_REMEDIES } from "@/lib/astrology/remedies";
@@ -31,12 +33,18 @@ import {
 type Props = { chart: KundaliChart; go: (slug: string) => void };
 
 export function RemedyWorkspace({ chart, go }: Props) {
+  const hi = useLocale() === "hi";
   const [view, setView] = useState<"practices" | "stones" | "doshas">(
     "practices",
   );
   const d = useMemo(() => computeRemedies(chart), [chart]);
   return (
     <Research kind="remedies">
+      <p className="research-caption">
+        {hi
+          ? "ये उपाय ज्योतिष की पारंपरिक मान्यताओं पर आधारित हैं। इनका पालन वैकल्पिक है और किसी परिणाम की गारंटी नहीं है।"
+          : "These optional practices reflect Jyotish traditions. Associations vary by lineage, and no particular outcome is established or guaranteed."}
+      </p>
       <Facts
         items={[
           { label: "Support candidates", value: d.support.length },
@@ -57,13 +65,13 @@ export function RemedyWorkspace({ chart, go }: Props) {
       {view === "practices" ? (
         <Panel title="Start with the reason, then choose a practice">
           {d.support.length ? (
-            d.support.map((s) => {
+            d.support.map((s, i) => {
               const r = PLANET_REMEDIES[s.planet];
               return (
                 <Disclosure
                   key={s.planet}
-                  title={`${s.planet} · ${s.reasons.length} support factors`}
-                  open
+                  title={`${s.planet} · ${s.reasons.length} support factor${s.reasons.length === 1 ? "" : "s"}`}
+                  open={i === 0}
                 >
                   <Notes items={s.reasons} />
                   <Facts
@@ -81,7 +89,9 @@ export function RemedyWorkspace({ chart, go }: Props) {
                     ]}
                   />
                   <button type="button" onClick={() => go("rudraksha")}>
-                    Explore the bead guidance
+                    {hi
+                      ? "रुद्राक्ष के बारे में जानें"
+                      : "Explore the bead guidance"}
                   </button>
                 </Disclosure>
               );
@@ -129,7 +139,7 @@ export function RemedyWorkspace({ chart, go }: Props) {
         <Panel title="Practices associated with specific doshas">
           {d.doshas.length ? (
             d.doshas.map((s, i) => (
-              <Disclosure title={s.name} key={i} open>
+              <Disclosure title={s.name} key={i} open={i === 0}>
                 <Notes items={s.remedies} />
               </Disclosure>
             ))
@@ -139,9 +149,15 @@ export function RemedyWorkspace({ chart, go }: Props) {
         </Panel>
       )}
       <p className="research-caption">
-        These are optional traditional practices. A chart label alone is not a
-        reason to buy a gemstone, undertake restrictive practices or replace
-        professional care.
+        {hi ? (
+          "केवल कुंडली के आधार पर रत्न खरीदना, कठोर व्रत करना या पेशेवर देखभाल छोड़ना आवश्यक नहीं है।"
+        ) : (
+          <>
+            These are optional traditional practices. A chart label alone is not
+            a reason to buy a gemstone, undertake restrictive practices or
+            replace professional care.
+          </>
+        )}
       </p>
     </Research>
   );
@@ -186,7 +202,7 @@ export function RudrakshaWorkspace({ chart }: Props) {
         <strong>{r.bead.mukhi}</strong>
       </div>
       <h4>
-        {r.bead.name} <span className="research-tone">{r.role}</span>
+        {r.bead.name} <span className="research-tone">{locale==="hi"?({Lifelong:"जीवनपर्यंत",Remedial:"उपाय",Supportive:"सहायक","Current period":"वर्तमान दशा"})[r.role]:r.role}</span>
       </h4>
       <p>
         {r.planetName} · {r.grade}
@@ -257,7 +273,7 @@ export function RudrakshaWorkspace({ chart }: Props) {
             <div className="research-stages">{d.top.map(bead)}</div>
           </Panel>
           <Disclosure
-            title={`${d.others.length} additional supportive suggestions`}
+            title={`${d.others.length} ${locale==="hi"?"अन्य सहायक सुझाव":"additional supportive suggestions"}`}
           >
             <div className="research-stages">{d.others.map(bead)}</div>
           </Disclosure>
@@ -296,8 +312,7 @@ export function RudrakshaWorkspace({ chart }: Props) {
         </>
       )}
       <p className="research-caption">
-        Mukhi–planet associations are traditional and vary between lineages.
-        They do not establish medical effects or guaranteed life outcomes.
+        {locale==="hi"?"मुखी और ग्रह का संबंध परंपरा के अनुसार बदलता है। इससे चिकित्सकीय लाभ या जीवन के किसी परिणाम की गारंटी नहीं मिलती।":"Mukhi–planet associations are traditional and vary between lineages. They do not establish medical effects or guaranteed life outcomes."}
       </p>
     </Research>
   );
@@ -328,6 +343,8 @@ type SavedProperty = {
   savedAt: string;
 };
 export function VastuWorkspace({ chart }: Props) {
+  const hi = useLocale() === "hi";
+  const tr = (v: string) => (hi ? researchHindi(v) : v);
   const a = useAnalysis()!;
   const { locale } = useResearchCopy();
   const [input, setInput] = useState<VastuAssessmentInput>(INITIAL);
@@ -392,7 +409,7 @@ export function VastuWorkspace({ chart }: Props) {
           <Panel title="Establish the physical home first">
             <div className="research-controls">
               <label>
-                Property
+                {tr("Property")}
                 <select
                   value={input.propertyType}
                   onChange={(e) =>
@@ -402,12 +419,12 @@ export function VastuWorkspace({ chart }: Props) {
                     )
                   }
                 >
-                  <option value="apartment">Apartment</option>
-                  <option value="house">House</option>
+                  <option value="apartment">{tr("Apartment")}</option>
+                  <option value="house">{tr("House")}</option>
                 </select>
               </label>
               <label>
-                North source
+                {tr("North source")}
                 <select
                   value={input.northReference}
                   onChange={(e) =>
@@ -417,13 +434,13 @@ export function VastuWorkspace({ chart }: Props) {
                     )
                   }
                 >
-                  <option value="estimated">Estimated</option>
-                  <option value="compass">Compass</option>
-                  <option value="plan">Plan north mark</option>
+                  <option value="estimated">{tr("Estimated")}</option>
+                  <option value="compass">{tr("Compass")}</option>
+                  <option value="plan">{tr("Plan north mark")}</option>
                 </select>
               </label>
               <label>
-                Plan’s top bearing
+                {tr("Plan’s top bearing")}
                 <input
                   type="number"
                   min={0}
@@ -439,21 +456,21 @@ export function VastuWorkspace({ chart }: Props) {
                 />
               </label>
               <label>
-                Entrance
+                {tr("Entrance")}
                 <select
                   value={input.entrance}
                   onChange={(e) =>
                     set("entrance", e.target.value as VastuZone | "unknown")
                   }
                 >
-                  <option value="unknown">Unknown</option>
+                  <option value="unknown">{tr("Unknown")}</option>
                   {VASTU_ZONES.filter((z) => z !== "CENTER").map((z) => (
                     <option key={z}>{z}</option>
                   ))}
                 </select>
               </label>
               <label>
-                Floors
+                {tr("Floors")}
                 <select
                   value={input.floors}
                   onChange={(e) => {
@@ -479,7 +496,7 @@ export function VastuWorkspace({ chart }: Props) {
               ]}
             />
             <button type="button" onClick={() => setView("layout")}>
-              Continue to room map
+              {tr("Continue to room map")}
             </button>
           </Panel>
           <Panel title="Practical home observations">
@@ -509,13 +526,15 @@ export function VastuWorkspace({ chart }: Props) {
                 ] as const
               ).map((field) => (
                 <label key={field.key}>
-                  {field.label}
+                  {tr(field.label)}
                   <select
                     value={input[field.key]}
                     onChange={(e) => set(field.key, e.target.value as never)}
                   >
                     {field.options.map((v) => (
-                      <option key={v}>{v}</option>
+                      <option key={v} value={v}>
+                        {tr(v)}
+                      </option>
                     ))}
                   </select>
                 </label>
@@ -528,7 +547,7 @@ export function VastuWorkspace({ chart }: Props) {
           title="Assign one main use per zone and floor"
           actions={
             <label>
-              Floor
+              {tr("Floor")}
               <select
                 value={floor}
                 onChange={(e) => setFloor(Number(e.target.value))}
@@ -555,9 +574,11 @@ export function VastuWorkspace({ chart }: Props) {
                   >
                     <strong>{z}</strong>
                     <small>
-                      {input.rooms.find(
-                        (r) => r.zone === z && r.floor === floor,
-                      )?.room ?? "Unassigned"}
+                      {tr(
+                        input.rooms.find(
+                          (r) => r.zone === z && r.floor === floor,
+                        )?.room ?? "Unassigned",
+                      )}
                     </small>
                   </button>
                 ) : (
@@ -568,30 +589,37 @@ export function VastuWorkspace({ chart }: Props) {
           </div>
           <div className="research-controls">
             <label>
-              {zone} · floor {floor}
+              {zone} · {hi ? "मंज़िल" : "floor"} {floor}
               <select
                 value={room?.room ?? ""}
                 onChange={(e) => assign(e.target.value)}
               >
-                <option value="">Unassigned</option>
+                <option value="">{tr("Unassigned")}</option>
                 {VASTU_ROOMS.map((r) => (
                   <option key={r} value={r}>
-                    {r.replace(/([a-z])([A-Z])/g, "$1 $2")}
+                    {hi ? tr(r) : r.replace(/([a-z])([A-Z])/g, "$1 $2")}
                   </option>
                 ))}
               </select>
             </label>
             <button type="button" onClick={() => setView("review")}>
-              Review this layout
+              {tr("Review this layout")}
             </button>
           </div>
-          <Disclosure title={`Room conventions for ${zone}`}>
+          <Disclosure
+            title={
+              hi
+                ? zone + " दिशा के पारंपरिक उपयोग"
+                : `Room conventions for ${zone}`
+            }
+          >
             <Notes
               items={VASTU_ROOMS.filter((r) =>
                 VASTU_ROOM_PREFERENCES[r]?.includes(zone),
-              ).map(
-                (r) =>
-                  `${r}: a common contemporary suggestion for this direction.`,
+              ).map((r) =>
+                hi
+                  ? tr(r) + " इस दिशा का एक प्रचलित उपयोग है।"
+                  : `${r}: a common contemporary suggestion for this direction.`,
               )}
             />
           </Disclosure>
@@ -673,7 +701,7 @@ export function VastuWorkspace({ chart }: Props) {
       <Panel title="Save and compare properties">
         <div className="research-controls">
           <label>
-            Property name
+            {tr("Property name")}
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -702,10 +730,10 @@ export function VastuWorkspace({ chart }: Props) {
               );
             }}
           >
-            Save assessment
+            {tr("Save assessment")}
           </button>
           <button type="button" onClick={() => window.print()}>
-            Print assessment
+            {tr("Print assessment")}
           </button>
         </div>
         {status && (
@@ -726,11 +754,13 @@ export function VastuWorkspace({ chart }: Props) {
                   if (s) {
                     setInput(s.input);
                     setName(s.name);
+                    setCompare("");
+                    setStatus("Loaded " + s.name + ".");
                     setFloor(1);
                   }
                 }}
               >
-                <option value="">Choose a property</option>
+                <option value="">{tr("Choose a property")}</option>
                 {validSaved.map((p) => (
                   <option key={p.savedAt} value={p.savedAt}>
                     {p.name}
@@ -744,7 +774,7 @@ export function VastuWorkspace({ chart }: Props) {
                 value={compare}
                 onChange={(e) => setCompare(e.target.value)}
               >
-                <option value="">No comparison</option>
+                <option value="">{tr("No comparison")}</option>
                 {validSaved.map((p) => (
                   <option key={p.savedAt} value={p.savedAt}>
                     {p.name}

@@ -13,7 +13,7 @@ import { lifeTimeline } from "@/lib/astrology/lifeTimeline";
 import { computeDailyPanchang } from "@/lib/astrology/panchang";
 import { computePanchangExtras } from "@/lib/astrology/panchangExtras";
 import { observancesForYear } from "@/lib/astrology/festivals";
-import { toBirthQuery } from "@/lib/birthParams";
+import OpenChart from "@/components/OpenChart";
 import PullToRefresh from "@/components/PullToRefresh";
 
 export const metadata: Metadata = { title: "Today for you", robots: { index: false } };
@@ -122,12 +122,12 @@ export default async function TodayPage() {
             )}
           </ul>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href={`/horoscope/personal?${toBirthQuery(me)}`} className="rounded-full bg-gold px-5 py-2 text-sm font-semibold text-on-gold">
+            <Link href={`/horoscope/personal?profile=${me.id}`} className="rounded-full bg-gold px-5 py-2 text-sm font-semibold text-on-gold">
               Full reading for today
             </Link>
-            <Link href={`/kundali?${toBirthQuery(me)}`} className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-cream">
+            <OpenChart input={me}  className="rounded-full border border-border px-5 py-2 text-sm font-semibold text-cream">
               Open kundli
-            </Link>
+            </OpenChart>
           </div>
         </section>
 
@@ -208,7 +208,7 @@ export default async function TodayPage() {
                   <p className="text-xs text-muted">
                     {d.day.tarabala.tara.name} tara · {d.running.slice(0, 2).map((x) => x.lord).join("–")} dasha{d.chart.sadeSati.active ? " · Sade Sati" : ""}
                   </p>
-                  <Link href={`/horoscope/personal?${toBirthQuery(p)}`} className="mt-2 inline-block text-xs font-semibold text-gold-bright hover:underline">
+                  <Link href={`/horoscope/personal?profile=${p.id}`} className="mt-2 inline-block text-xs font-semibold text-gold-bright hover:underline">
                     Their full day
                   </Link>
                 </li>

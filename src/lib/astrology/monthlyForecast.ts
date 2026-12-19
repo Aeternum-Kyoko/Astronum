@@ -188,9 +188,9 @@ export function personalYear(birthDate: string, year: number): number {
 
 // ——— Ephemeris helpers ——————————————————————————————————————————————
 
-function positionsAt(at: Date) {
+function positionsAt(at: Date, ayanamsa: KundaliChart["ayanamsaId"]) {
   return PLANETS9.map((planet) => {
-    const lon = siderealLongitude(planet as TransitBody, at);
+    const lon = siderealLongitude(planet as TransitBody, at, ayanamsa);
     const retro = planet === "Rahu" || planet === "Ketu" ? true : planet === "Sun" || planet === "Moon" ? false : isRetrograde(planet as never, at);
     return { planet, lon, signIndex: Math.floor(lon / 30), retrograde: retro };
   });
@@ -218,16 +218,16 @@ interface Eclipse {
   lon: number;
 }
 
-function eclipsesBetween(from: Date, to: Date): Eclipse[] {
+function eclipsesBetween(from: Date, to: Date, ayanamsa: KundaliChart["ayanamsaId"]): Eclipse[] {
   const out: Eclipse[] = [];
   let lunar = Astronomy.SearchLunarEclipse(from);
   while (lunar.peak.date < to) {
-    if (lunar.kind !== Astronomy.EclipseKind.Penumbral) out.push({ date: lunar.peak.date, kind: "Lunar", lon: siderealLongitude("Moon", lunar.peak.date) });
+    if (lunar.kind !== Astronomy.EclipseKind.Penumbral) out.push({ date: lunar.peak.date, kind: "Lunar", lon: siderealLongitude("Moon", lunar.peak.date, ayanamsa) });
     lunar = Astronomy.NextLunarEclipse(lunar.peak);
   }
   let solar = Astronomy.SearchGlobalSolarEclipse(from);
   while (solar.peak.date < to) {
-    out.push({ date: solar.peak.date, kind: "Solar", lon: siderealLongitude("Sun", solar.peak.date) });
+    out.push({ date: solar.peak.date, kind: "Solar", lon: siderealLongitude("Sun", solar.peak.date, ayanamsa) });
     solar = Astronomy.NextGlobalSolarEclipse(solar.peak);
   }
   return out;
@@ -269,7 +269,7 @@ export function monthlyForecast(chart: KundaliChart, now = new Date(), months = 
   const bhag = bhagyank(chart.input.date);
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + months, 1));
-  const eclipses = eclipsesBetween(start, end);
+  const eclipses = eclipsesBetween(start, end, chart.ayanamsaId);
   const natalPoints = [...chart.planets.map((p) => ({ name: p.planet as string, lon: p.siderealLongitude })), { name: "Lagna", lon: chart.ascendant.siderealLongitude }];
 
   const out: MonthForecast[] = [];
@@ -302,7 +302,7 @@ export function monthlyForecast(chart: KundaliChart, now = new Date(), months = 
     }
 
     // ——— Positions ———
-    const pos = positionsAt(mid);
+    const pos = positionsAt(mid, chart.ayanamsaId);
     const P = new Map(pos.map((p) => [p.planet, p]));
     const sunSignNatal = sun.signIndex;
 
@@ -489,14 +489,14 @@ export function monthlyForecast(chart: KundaliChart, now = new Date(), months = 
     for (const pd of pds) if (pd.start >= mStart) keyDates.push({ date: iso(pd.start), text: `${md?.lord}–${ad?.lord}–${pd.lord} Pratyantardasha begins (${diag.get(pd.lord as PlanetName)!.grade.toLowerCase()} planet).`, tone: diag.get(pd.lord as PlanetName)!.score >= 57 ? "good" : diag.get(pd.lord as PlanetName)!.score < 43 ? "hard" : "neutral" });
     if (ad && ad.start >= mStart && ad.start < mEnd) keyDates.push({ date: iso(ad.start), text: `${md?.lord}–${ad.lord} Antardasha begins — a new chapter for the next months.`, tone: "neutral" });
     const daily = Array.from({ length: days + 1 }, (_, d) => new Date(mStart.getTime() + d * DAY));
-    const signs = (body: PlanetName) => daily.map((d) => Math.floor(siderealLongitude(body as TransitBody, d) / 30));
+    const signs = (body: PlanetName) => daily.map((d) => Math.floor(siderealLongitude(body as TransitBody, d, chart.ayanamsaId) / 30));
     for (const body of ["Sun", "Mars", "Mercury", "Venus", "Jupiter", "Saturn", "Rahu"] as PlanetName[]) {
       const s = signs(body);
       for (let d = 1; d < s.length; d++)
         if (s[d] !== s[d - 1]) {
           const h = houseFrom(s[d], asc);
           const good = GOCHARA_GOOD[body].includes(houseFrom(s[d], moon.signIndex));
-          const at = bisect(daily[d - 1], daily[d], (t) => Math.floor(siderealLongitude(body as TransitBody, t) / 30));
+          const at = bisect(daily[d - 1], daily[d], (t) => Math.floor(siderealLongitude(body as TransitBody, t, chart.ayanamsaId) / 30));
           keyDates.push({ date: iso(at), text: `${body} enters ${SIGNS[s[d]]} — your ${ordinal(h)} house from the Lagna, ${ordinal(houseFrom(s[d], moon.signIndex))} from the Moon${good ? " (favourable)" : ""}.`, tone: SLOW.includes(body) ? (good ? "good" : "hard") : good ? "good" : "neutral" });
         }
     }
@@ -504,15 +504,15 @@ export function monthlyForecast(chart: KundaliChart, now = new Date(), months = 
       let prev = isRetrograde(body, daily[0]);
       for (let d = 1; d < daily.length; d++) {
         const r = isRetrograde(body, daily[d]);
-        if (r !== prev) keyDates.push({ date: iso(bisect(daily[d - 1], daily[d], (t) => isRetrograde(body, t))), text: `${body} turns ${r ? "retrograde" : "direct"} in ${SIGNS[Math.floor(siderealLongitude(body, daily[d]) / 30)]} — ${r ? "review and revisit its matters rather than start them" : "its matters move forward again"}.`, tone: r ? "hard" : "good" });
+        if (r !== prev) keyDates.push({ date: iso(bisect(daily[d - 1], daily[d], (t) => isRetrograde(body, t))), text: `${body} turns ${r ? "retrograde" : "direct"} in ${SIGNS[Math.floor(siderealLongitude(body, daily[d], chart.ayanamsaId) / 30)]} — ${r ? "review and revisit its matters rather than start them" : "its matters move forward again"}.`, tone: r ? "hard" : "good" });
         prev = r;
       }
     }
     for (const body of ["Jupiter", "Saturn", "Rahu", "Ketu", "Mars"] as PlanetName[]) {
       for (const pt of natalPoints) {
         if (pt.name === body) continue;
-        const hit = daily.findIndex((d) => angle(siderealLongitude(body as TransitBody, d), pt.lon) <= 1);
-        if (hit > 0 || (hit === 0 && angle(siderealLongitude(body as TransitBody, daily[0]), pt.lon) <= 1 && m === 0)) {
+        const hit = daily.findIndex((d) => angle(siderealLongitude(body as TransitBody, d, chart.ayanamsaId), pt.lon) <= 1);
+        if (hit > 0 || (hit === 0 && angle(siderealLongitude(body as TransitBody, daily[0], chart.ayanamsaId), pt.lon) <= 1 && m === 0)) {
           const good = body === "Jupiter";
           keyDates.push({ date: iso(daily[Math.max(0, hit)]), text: `Transit ${body} crosses your natal ${pt.name} — ${good ? `a lift for everything ${pt.name} signifies` : `${pt.name}'s matters are tested and stirred`}.`, tone: good ? "good" : "hard" });
         }
@@ -533,7 +533,7 @@ export function monthlyForecast(chart: KundaliChart, now = new Date(), months = 
     const chandrashtama: MonthForecast["chandrashtama"] = [];
     let open: Date | null = null;
     for (let t = mStart.getTime(); t <= mEnd.getTime(); t += 3 * 3600_000) {
-      const inIt = Math.floor(siderealLongitude("Moon", new Date(t)) / 30) === ashtama;
+      const inIt = Math.floor(siderealLongitude("Moon", new Date(t), chart.ayanamsaId) / 30) === ashtama;
       if (inIt && !open) open = new Date(t);
       if (!inIt && open) {
         chandrashtama.push({ start: iso(open), end: iso(new Date(t)) });
