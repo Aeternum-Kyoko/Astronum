@@ -44,6 +44,7 @@ export async function Account({ hi }: { hi: boolean }) {
           </h1>
           <p className="mt-2 text-sm text-muted">{user.email}</p>
         </div>
+        <Link className="text-gold-bright" href={(hi?"/hi":"")+"/palmistry#palm-history"}>{L("Palm readings","हस्तरेखा संग्रह")} →</Link>
         <SignOutButton />
       </header>
 

@@ -19,6 +19,12 @@ export default function PrivacyPage() {
           these details travel only in the page address and are not stored by us.
         </li>
         <li>
+          <strong>Palm readings</strong> are calculated in your browser. Palm photos stay on your device.
+          If you choose to save a reading, your account stores the text, including recorded observations,
+          hand measurements and any selected chart interpretations. You can delete individual readings in
+          Palmistry under Compare &amp; save. Printed and downloaded copies are under your control.
+        </li>
+        <li>
           <strong>Account details</strong> if you sign up: your name, email address and a securely hashed password
           (we never store the password itself), plus any charts you choose to save.
         </li>

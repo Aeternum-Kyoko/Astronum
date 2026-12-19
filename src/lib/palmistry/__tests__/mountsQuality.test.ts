@@ -81,8 +81,8 @@ describe("mounts", () => {
   it("adds the reader's fullness answers and cross-checks the kundli", () => {
     expect(m("jupiter").fullness).toBe("full");
     expect(m("jupiter").text).toMatch(/natural leader/);
-    expect(m("jupiter").kundli).toMatch(/Confirmed: Jupiter is also excellent/);
-    expect(m("saturn").kundli).toMatch(/agrees: Saturn is weak/);
+    expect(m("jupiter").kundli).toMatch(/Jupiter is excellent.*align/);
+    expect(m("saturn").kundli).toMatch(/Saturn is weak.*align/);
     expect(m("rahu").fullness).toBeNull();
   });
 });
@@ -133,7 +133,7 @@ describe("palm reading in Hindi", () => {
     const j = hi.mounts.find((m) => m.key === "jupiter")!;
     expect(j.name).toBe("गुरु पर्वत");
     expect(j.text).toMatch(/स्वाभाविक नेता/);
-    expect(j.kundli).toMatch(/पुष्टि/);
+    expect(j.kundli).toMatch(/एक जैसा संकेत/);
     expect(hi.reading.lines[0].name).toBe("हृदय रेखा");
   });
 });

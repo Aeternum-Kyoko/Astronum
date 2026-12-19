@@ -5,18 +5,18 @@ import PalmReader from "@/components/PalmReader";
 export const metadata: Metadata = {
   title: "Palm Reading — Live Palmistry from Your Camera",
   description:
-    "Show your palm to the camera and watch your heart, head, life and fate lines being traced live, then get a full Hasta Samudrika reading of your lines, the nine mounts and their markings, hand shape and fingers — cross-checked with your kundli. Runs on your device.",
+    "Show your palm to the camera and watch your heart, head, life and fate lines being traced live, then get a full Hasta Samudrika reading of your lines, the ten mount regions and their markings, hand shape and fingers — cross-checked with your kundli. Runs on your device.",
   alternates: { canonical: "/palmistry" },
 };
 
 export default function PalmistryPage() {
   return (
     <section className="relative">
-      <div className="relative mx-auto max-w-6xl px-4 pt-7 pb-28 md:pt-10">
+      <div className="relative mx-auto max-w-7xl px-4 pt-7 pb-28 md:pt-10">
         <header className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold text-gold-bright">Palmistry · Hasta Samudrika Shastra</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-cream md:text-5xl">Read your palm, live</h1>
-          <p className="mt-3 text-base leading-relaxed text-muted">Explore four major lines, palm mounts and finger proportions. Your photo stays on this device.</p>
+          <p className="mt-3 text-base leading-relaxed text-muted">Trace your lines, compare both hands and create an illustrated report. Photos stay on this device.</p>
         </header>
         <div className="mt-6">
           <PalmReader />

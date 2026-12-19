@@ -51,6 +51,7 @@ model ConsultationRequest {
 }
 
 model User {
+  palmReports PalmReport[]
   id             String               @id @default(cuid())
   email          String               @unique
   name           String
@@ -105,4 +106,13 @@ model SavedChart {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+model PalmReport {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data String
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
 }

@@ -400,25 +400,10 @@ export function readMounts(
       const strongChart = grade === "Excellent" || grade === "Good";
       const weakChart = grade === "Weak" || grade === "Very weak";
       const g = hi ? GRADE_HI[grade] : grade.toLowerCase();
-      kundliNote = hi
-        ? strength > 0 && strongChart
-          ? `पुष्टि: आपकी कुंडली में भी ${planet} ${g} हैं — यह आपके जीवन की स्पष्ट शक्ति है।`
-          : strength < 0 && weakChart
-            ? `कुंडली भी यही कहती है: वहाँ भी ${planet} ${g} हैं — इस क्षेत्र को सचेत सहारा चाहिए, और ${planet} के उपाय मदद करते हैं।`
-            : strength > 0 && weakChart
-              ? `रोचक: कुंडली में ${planet} ${g} हैं, फिर भी हथेली यहाँ शक्ति दिखाती है — हाथ अक्सर वह दिखाता है जो आपने जन्म के वादे से आगे बनाया है।`
-              : strength < 0 && strongChart
-                ? `कुंडली में ${planet} ${g} हैं, पर हथेली यहाँ शांत है — एक ऐसी शक्ति जिसका पूरा उपयोग अभी बाकी है।`
-                : `आपकी कुंडली में ${planet} ${g} हैं।`
-        : strength > 0 && strongChart
-          ? `Confirmed: ${planet} is also ${g} in your kundli — a clear strength in your life.`
-          : strength < 0 && weakChart
-            ? `Your kundli agrees: ${planet} is ${g} there too — this area needs conscious support, and ${planet}'s remedies help.`
-            : strength > 0 && weakChart
-              ? `Interesting: ${planet} is ${g} in your kundli, yet the palm shows strength here — the hand often shows what you have built beyond the birth promise.`
-              : strength < 0 && strongChart
-                ? `${planet} is ${g} in your kundli, but the palm reads quieter here — a strength you have yet to fully use.`
-                : `In your kundli ${planet} is ${g}.`;
+      const aligned = (strength>0&&strongChart)||(strength<0&&weakChart)
+      const differs = (strength<0&&strongChart)||(strength>0&&weakChart)
+      const note=aligned?(hi?"दोनों परंपराओं में एक जैसा संकेत है।":"The two traditional readings align."):differs?(hi?"दोनों परंपराएँ अलग संकेत देती हैं।":"The traditional readings differ."):(hi?"तुलना के लिए पर्याप्त संकेत नहीं हैं।":"There is no clear comparison.")
+      kundliNote=(hi?`कुंडली में ${planet} की स्थिति ${g} है। `:`${planet} is ${g} in your chart. `)+note
     }
 
     const outline = [

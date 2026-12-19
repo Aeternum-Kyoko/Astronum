@@ -1,3 +1,8 @@
+import {corrected,minorCandidates,poseDetails,intersects} from "../explorer"
+import {buildFolio} from "../folio"
+import {reportSchema} from "../archive"
+import {skinMask} from "../frame"
+import {calculateKundali} from "../../astrology/kundali"
 import { describe, it, expect } from "vitest";
 import { palmFrame, palmHand, showsPalm, toImage, toPalm, type Landmark, type Point } from "../frame";
 import { scanPalm, analyzePalm } from "../analyze";
@@ -136,3 +141,44 @@ describe("analyzePalm", () => {
     expect(a.reading.summary.length).toBeGreaterThan(10);
   });
 });
+
+describe("palm explorer",()=>{
+ const hand=rightPalm(), frame=palmFrame(hand), pixels=photo(hand,["head","life","heart","fate"])
+ const base=analyzePalm(pixels,norm(hand),null)
+ it("accepts a reversed path and preserves automatic results for restore",()=>{
+ const path=[toImage(frame,.1,.07),toImage(frame,.42,.12),toImage(frame,1,.16)]
+ const a=corrected(base,frame,{heart:path},null,false)
+ expect(a.reading.lines[0].traits).toContain("Hand traced")
+ expect(a.traced[0].path[0].s).toBeCloseTo(1)
+ expect(a.lines[0].path.at(-1)!.x).toBeCloseTo(path[0].x)
+ expect(a.traced[1]).toBe(base.traced[1])
+ expect(base.traced[0].depth).toBeGreaterThan(0)
+ expect(corrected(base,frame,{heart:path.slice(0,1)},null,false).traced[0]).toBe(base.traced[0])
+ })
+ it("counts intersections only where the trace is visible",()=>{
+ const first={...base.traced[0],found:true,segments:[[{s:0,t:0},{s:1,t:1}]]}
+ const second={...base.traced[1],found:true,segments:[[{s:0,t:1},{s:1,t:0}]]}
+ expect(intersects(first,second)).toBe(true)
+ expect(intersects(first,{...second,segments:[[{s:0,t:1},{s:.2,t:.8}],[{s:.8,t:.2},{s:1,t:0}]]})).toBe(false)
+ })
+ it("suppresses masked creases and measures finger geometry",()=>{
+ const skin=skinMask(pixels,frame,base.field.width,base.field.height)
+ expect(minorCandidates(base,skin.fill(0))).toEqual([])
+ expect(poseDetails(hand,true)).toHaveLength(5)
+ })
+ it("uses the chosen chart and keeps unconfirmed traces and photos out of history",()=>{
+ const chart=calculateKundali({name:"Demo",date:"1990-04-12",time:"06:45:32",place:"Jaipur",latitude:26.91,longitude:75.78,timezone:"Asia/Kolkata"})
+ for(const hi of [true,false]){
+ const a=analyzePalm(pixels,norm(hand),null,"Right",{locale:hi?"hi":"en"})
+ const {rows,themes}=buildFolio(a,a.mounts,hi,["sun"],[{x:4,y:6,kind:"fork",zone:"saturn"}],"2",chart)
+ expect(themes).toHaveLength(13)
+ expect(themes[5].detail).toContain(hi?"भाव 10":"House 10")
+ expect(rows.some(r=>r.id==="sun")).toBe(true)
+ expect(rows.some(r=>r.id==="mercury")).toBe(false)
+ expect(rows.find(r=>r.id==="mount-venus")!.detail).toMatch(/D9[\s\S]+D10/)
+ const report={hand:"Right",dominant:"Either",language:hi?"hi":"en",sections:rows,summary:a.reading.summary}
+ expect(reportSchema.parse(report)).toEqual(report)
+ expect(reportSchema.safeParse({...report,photo:"data:image/jpeg"}).success).toBe(false)
+ }
+ })
+})

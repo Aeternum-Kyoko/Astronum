@@ -7,8 +7,8 @@ export type LineKey = "heart" | "head" | "life" | "fate";
  * A line is traced station by station along `axis`, from `from` to `to` (the
  * direction palmists read it in), searching ±`halfWidth` across around `prior`.
  */
-interface LineTemplate {
-  key: LineKey;
+interface LineTemplate<K extends string = LineKey> {
+  key: K;
   axis: "s" | "t";
   from: number;
   to: number;
@@ -37,8 +37,8 @@ export interface PalmPoint {
   t: number;
 }
 
-export interface TracedLine {
-  key: LineKey;
+export interface TracedLine<K extends string = LineKey> {
+  key: K;
   found: boolean;
   /** The traced path over the line's extent, start to end in reading order. */
   path: PalmPoint[];
@@ -93,7 +93,7 @@ export function creaseThreshold(f: Field): number {
  * Traces one line with dynamic programming: the path that runs through the
  * strongest creases while staying smooth and near where the line belongs.
  */
-export function traceLine(tpl: LineTemplate, f: Field, threshold: number, exclude: PalmPoint[][] = []): TracedLine {
+export function traceLine<K extends string>(tpl: LineTemplate<K>, f: Field, threshold: number, exclude: PalmPoint[][] = []): TracedLine<K> {
   const { width: w, height: h } = f;
   // Pixels per palm unit along each axis of the rectified image.
   const unitS = sToX(1, w) - sToX(0, w);
@@ -159,7 +159,7 @@ export function traceLine(tpl: LineTemplate, f: Field, threshold: number, exclud
 }
 
 /** Turns per-station strengths into visible segments, breaks and depth. */
-function summarise(key: LineKey, points: PalmPoint[], strength: number[], stations: number): TracedLine {
+function summarise<K extends string>(key: K, points: PalmPoint[], strength: number[], stations: number): TracedLine<K> {
   // Judge visibility on a short running average: a real crease is continuous, skin texture is not.
   const r = 3;
   const avg = strength.map((_, k) => {

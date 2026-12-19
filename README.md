@@ -8,7 +8,7 @@ ayanamsa.
 
 - **Kundli** (`/kundali`) — North/South Indian charts, 16 divisional charts, Vimshottari dasha to three levels,
   Ashtakavarga, Shadbala, yogas and doshas (Mangal Dosha from Lagna, Moon and Venus with classical cancellations),
-  avakahada chakra and birth panchang. Birth details live in the URL, so every chart is a shareable link.
+  avakahada chakra and birth panchang. New chart links use a tab-local reference. Save a chart to reopen it on another device.
 - **Kundli matching** (`/matching`) — 36-point Ashtakoota Guna Milan with a koota-by-koota breakdown and a Manglik
   comparison.
 - **Panchang** (`/panchang`) — tithi, nakshatra, yoga and karana with end times, sunrise/sunset, Rahu Kaal,
@@ -26,6 +26,22 @@ ayanamsa.
   are set. Bookings appear in `/admin`.
 - **Learn** (`/learn/*`), **blog** with an admin editor (`/admin`), and a **consultation** request form.
 - Light and dark themes, sitemap, robots.txt, Open Graph image and JSON-LD structured data.
+
+## Palmistry
+
+Open `/palmistry` or `/hi/palmistry`. The browser processes camera frames and uploads locally.
+Compare keeps the first scan in memory until cleared or the page closes. Account history
+requires explicit consent and stores up to 30 text readings per account, including any selected
+Kundli interpretations. The browser print dialog can save a PDF with an optional photo.
+Apply the Prisma migrations before starting an upgraded instance.
+
+The four primary traces use crease detection and constrained path search. Manual corrections
+replace the visible trace and carry no inferred depth. A lightweight logistic mask helps
+propose eight secondary paths. These are experimental and require confirmation. To reproduce
+the weights run `node scripts/train-palm.mjs` with Node 22.18 or newer. Training and held-out
+samples are simulated folds. They measure synthetic pixel classification only. Real-world
+performance across cameras, skin tones and lighting has not been established. User photos
+are never used for training. The interpretations are traditional prompts for reflection.
 
 ## Getting started
 

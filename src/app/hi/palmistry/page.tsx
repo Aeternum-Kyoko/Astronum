@@ -5,18 +5,18 @@ import { languageAlternates } from "@/lib/i18n/locale";
 
 export const metadata: Metadata = {
   title: "हस्तरेखा — कैमरे से लाइव हथेली पढ़ें",
-  description: "हथेली कैमरे को दिखाएँ और हृदय, मस्तिष्क, जीवन व भाग्य रेखा को लाइव बनते देखें; फिर रेखाओं, नौ पर्वतों और उनके चिह्नों, हाथ के आकार और उँगलियों का पूरा हस्त सामुद्रिक फल पाएँ — आपकी कुंडली से मिलाकर। सब आपके डिवाइस पर।",
+  description: "हथेली कैमरे को दिखाएँ और हृदय, मस्तिष्क, जीवन व भाग्य रेखा को लाइव बनते देखें; फिर रेखाओं, दस पर्वत क्षेत्रों और उनके चिह्नों, हाथ के आकार और उँगलियों का पूरा हस्त सामुद्रिक फल पाएँ — आपकी कुंडली से मिलाकर। सब आपके डिवाइस पर।",
   alternates: { ...languageAlternates("/palmistry"), canonical: "/hi/palmistry" },
 };
 
 export default function HindiPalmistryPage() {
   return (
     <section className="relative">
-      <div className="relative mx-auto max-w-6xl px-4 pt-7 pb-28 md:pt-10">
+      <div className="relative mx-auto max-w-7xl px-4 pt-7 pb-28 md:pt-10">
         <header className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold text-gold-bright">हस्तरेखा · हस्त सामुद्रिक शास्त्र</p>
           <h1 className="mt-3 text-4xl font-bold tracking-tight text-cream md:text-5xl">अपनी हथेली पढ़ें, लाइव</h1>
-          <p className="mt-3 text-base leading-relaxed text-muted">हस्तरेखाएँ, पर्वत और उँगलियाँ समझें। आपकी तस्वीर आपके डिवाइस पर ही रहती है।</p>
+          <p className="mt-3 text-base leading-relaxed text-muted">रेखाएँ देखें, दोनों हाथ मिलाएँ और सचित्र रिपोर्ट बनाएँ। आपकी तस्वीर आपके डिवाइस पर ही रहती है।</p>
         </header>
         <div className="mt-6">
           <PalmReader locale="hi" />

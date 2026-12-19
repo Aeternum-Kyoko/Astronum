@@ -1,6 +1,11 @@
 "use client";
 
 import "./palm-reader.css";
+import "./hasta.css";
+import { PalmArchive, type Pin } from "./PalmArchive";
+import { usePalmDesk } from "./PalmDesk";
+import { corrected, type Edits } from "@/lib/palmistry/explorer";
+import type { Report } from "@/lib/palmistry/archive";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { HandLandmarker } from "@mediapipe/tasks-vision";
 import SegmentedControl from "@/components/SegmentedControl";
@@ -68,9 +73,8 @@ let landmarkerPromise: Promise<HandLandmarker> | null = null;
 /** Loads the on-device hand model once per visit; the photo never leaves the phone. */
 function loadLandmarker(): Promise<HandLandmarker> {
   landmarkerPromise ??= (async () => {
-    const { FilesetResolver, HandLandmarker } = await import(
-      "@mediapipe/tasks-vision"
-    );
+    const { FilesetResolver, HandLandmarker } =
+      await import("@mediapipe/tasks-vision");
     const create = async (src: typeof LOCAL) =>
       HandLandmarker.createFromOptions(
         await FilesetResolver.forVisionTasks(src.wasm),
@@ -95,7 +99,7 @@ function loadLandmarker(): Promise<HandLandmarker> {
 
 const other = (h: Hand): Hand => (h === "Right" ? "Left" : "Right");
 
-interface Shot {
+export interface Shot {
   url: string;
   width: number;
   height: number;
@@ -124,6 +128,9 @@ export default function PalmReader({ locale = "en" }: { locale?: Locale }) {
   const [facing, setFacing] = useState<"user" | "environment" | null>(null);
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [pin, setPin] = useState<Pin | null>(null);
+  const [dominant, setDominant] = useState<Report["dominant"]>("Either");
+  const [edits, setEdits] = useState<Edits>({});
   const [shot, setShot] = useState<Shot | null>(null);
   const [dims, setDims] = useState({ w: 4, h: 3 });
   const [auto, setAuto] = useState(true);
@@ -366,8 +373,27 @@ export default function PalmReader({ locale = "en" }: { locale?: Locale }) {
       const landmarker = await loadLandmarker();
       await landmarker.setOptions({ runningMode: "IMAGE" });
       const result = landmarker.detect(canvas);
-      const lm = result.landmarks[0];
-      if (!lm) throw new Error(t.noHand);
+      const landmarks = result.landmarks[0];
+      if (!landmarks) throw new Error(t.noHand);
+      // Crop before creating the preview or retaining pixels. Keep the native resolution.
+      const full = toPixels(landmarks, canvas.width, canvas.height);
+      const pad = Math.ceil(dist(full[5], full[17]) * 0.43);
+      const xs = full.map((p) => p.x),
+        ys = full.map((p) => p.y);
+      const x = Math.max(0, Math.floor(Math.min(...xs)) - pad);
+      const y = Math.max(0, Math.floor(Math.min(...ys)) - pad);
+      const crop = document.createElement("canvas");
+      crop.width = Math.min(canvas.width, Math.ceil(Math.max(...xs)) + pad) - x;
+      crop.height =
+        Math.min(canvas.height, Math.ceil(Math.max(...ys)) + pad) - y;
+      crop
+        .getContext("2d", { willReadFrequently: true })!
+        .drawImage(canvas, -x, -y);
+      canvas = crop;
+      const lm = full.map((p) => ({
+        x: (p.x - x) / crop.width,
+        y: (p.y - y) / crop.height,
+      }));
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
       const px = toPixels(lm, canvas.width, canvas.height);
       setShot({
@@ -464,6 +490,7 @@ export default function PalmReader({ locale = "en" }: { locale?: Locale }) {
   }
 
   function reset() {
+    setEdits({});
     setShot(null);
     setAnswers({});
     setChartKey("");
@@ -474,7 +501,7 @@ export default function PalmReader({ locale = "en" }: { locale?: Locale }) {
   const realHand = shot
     ? (handFix ?? (shot.mirrored ? other(shot.seen) : shot.seen))
     : "Right";
-  const analysis = useMemo(
+  const original = useMemo(
     // Only a corrected hand is checked against the picture: a mismatch then means the back of the hand is showing.
     () =>
       shot
@@ -488,6 +515,20 @@ export default function PalmReader({ locale = "en" }: { locale?: Locale }) {
         : null,
     [shot, handFix, locale],
   );
+  const applyEdits = useCallback(
+    (e: Edits) =>
+      shot && original
+        ? corrected(
+            original,
+            palmFrame(toPixels(shot.landmarks, shot.width, shot.height)),
+            e,
+            shot.world,
+            locale === "hi",
+          )
+        : null,
+    [shot, original, locale],
+  );
+  const analysis = useMemo(() => applyEdits(edits), [edits, applyEdits]);
   const kundli = useMemo<KundliGrades | null>(() => {
     const c = charts.find((x) => x.key === chartKey);
     if (!c) return null;
@@ -678,9 +719,29 @@ export default function PalmReader({ locale = "en" }: { locale?: Locale }) {
         </p>
       )}
 
+      {phase === "idle" && (
+        <PalmArchive hi={locale === "hi"} pin={pin} onPin={setPin} />
+      )}
       {phase === "result" && shot && analysis && (
         <PalmResult
           shot={shot}
+          pin={pin}
+          onPin={setPin}
+          dominant={dominant}
+          setDominant={setDominant}
+          edits={edits}
+          edit={(next) => {
+            const result = applyEdits(next);
+            if (
+              !result ||
+              result.traced.some(
+                (l) => next[l.key] && (!l.found || l.depth !== 0),
+              )
+            )
+              return false;
+            setEdits(next);
+            return true;
+          }}
           analysis={analysis}
           mounts={mounts}
           t={t}
@@ -785,6 +846,12 @@ const toPath = (pts: Point[]) =>
     .join("");
 
 function PalmResult({
+  pin,
+  onPin,
+  dominant: writing,
+  setDominant,
+  edit,
+  edits,
   shot,
   analysis,
   mounts,
@@ -797,6 +864,12 @@ function PalmResult({
   onHand,
   onRetake,
 }: {
+  pin: Pin | null;
+  onPin: (p: Pin | null) => void;
+  dominant: Report["dominant"];
+  setDominant: (h: Report["dominant"]) => void;
+  edit: (e: Edits) => boolean;
+  edits: Edits;
   shot: Shot;
   analysis: PalmAnalysis;
   mounts: MountReading[];
@@ -813,23 +886,22 @@ function PalmResult({
   const [overlay, setOverlay] = useState<"lines" | "mounts" | "photo">("lines");
   const hi = !t.showHindiName;
   const figure = useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if(window.innerWidth<768)figure.current?.scrollIntoView({block:"center"})
+  },[])
   const focus = (key: LineKey) => {
+    desk.explore();
     setOverlay("lines");
     setActive(active === key && overlay === "lines" ? null : key);
   };
   function saveReading() {
     const report = [
       hand === "Right" ? t.right : t.left,
-      reading.summary,
-      reading.element.text,
+      desk.report.summary,
       ...issues.map((i) => t.issues[i]),
-      ...reading.lines.map((l) =>
-        [l.name, l.traits.join(" · "), l.text].join("\n"),
+      ...desk.report.sections.map((v) =>
+        [v.title, v.value, v.detail].join("\n"),
       ),
-      ...mounts.map((m) =>
-        [m.name, m.text, m.kundli].filter(Boolean).join("\n"),
-      ),
-      ...reading.fingers.map((f) => [f.label, f.value, f.text].join(" · ")),
     ];
     const url = URL.createObjectURL(
       new Blob([report.join("\n\n")], { type: "text/plain;charset=utf-8" }),
@@ -846,6 +918,19 @@ function PalmResult({
   const size = Math.max(shot.width, shot.height);
   const stroke = size / 140;
   const labels = placeLabels(lines, size);
+  const desk = usePalmDesk(
+    shot,
+    analysis,
+    mounts,
+    hi,
+    hand,
+    writing,
+    setDominant,
+    charts.find((c) => c.key === chartKey)?.chart,
+    edit,
+    edits,
+    overlay === "photo",
+  );
 
   return (
     <div className="space-y-8">
@@ -854,6 +939,9 @@ function PalmResult({
           {hi ? "रेखाएँ मिलीं" : "Lines traced"} ·{" "}
           {lines.filter((l) => l.found).length} / {lines.length}
         </strong>
+        <a href="#palm-themes">{hi ? "जीवन क्षेत्र" : "Life areas"}</a>
+        <a href="#palm-guide">{hi ? "अवलोकन" : "Observations"}</a>
+        <a href="#palm-history">{hi ? "तुलना और संग्रह" : "Compare & save"}</a>
         <a href="#palm-lines">{t.lines}</a>
         <a href="#palm-mounts">{t.mounts}</a>
         {reading.fingers.length > 0 && (
@@ -863,130 +951,169 @@ function PalmResult({
           {hi ? "विवरण डाउनलोड करें" : "Save text reading"} ↓
         </button>
       </div>
+      {pin && (
+        <a className="hasta-return" href="#palm-history">
+          {hi ? "पिछले पाठ से तुलना करें" : "Compare with the previous reading"} ↓
+        </a>
+      )}
+      {issues.length > 0 && (
+        <div className="hasta-tools hasta-warning" role="status">
+          <strong>
+            {issues[0] === "back-of-hand"
+              ? t.backOfHand(t.otherHand[hand])
+              : t.issues[issues[0]]}
+          </strong>
+          <button onClick={onRetake}>{t.retake} ↻</button>
+        </div>
+      )}
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-start">
         <figure
           ref={figure}
           className="card-edge overflow-hidden rounded-3xl md:sticky md:top-24"
         >
-          <div className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL from the camera */}
-            <img src={shot.url} alt={t.alt} className="block h-auto w-full" />
-            <svg
-              viewBox={`0 0 ${shot.width} ${shot.height}`}
-              className="absolute inset-0 h-full w-full"
-              aria-hidden="true"
-            >
-              {overlay === "mounts" &&
-                mounts
-                  .filter((m) => m.inView)
-                  .map((m) => (
-                    <g
-                      key={m.key}
-                      style={{
-                        opacity:
-                          activeMount && activeMount !== m.key ? 0.25 : 1,
-                        transition: "opacity 200ms",
-                      }}
-                    >
-                      <polygon
-                        points={m.outline.map((p) => `${p.x},${p.y}`).join(" ")}
-                        fill={
-                          m.strength > 0
-                            ? "rgba(242,193,78,0.16)"
-                            : m.strength < 0
-                              ? "rgba(239,123,118,0.14)"
-                              : "rgba(255,255,255,0.08)"
-                        }
-                        stroke="rgba(255,255,255,0.55)"
-                        strokeWidth={stroke * 0.35}
-                        strokeDasharray={`${stroke} ${stroke}`}
-                      />
-                      <LineLabel
-                        at={{ x: m.centre.x, y: m.centre.y + size / 70 }}
-                        text={t.mountShort[m.key]}
-                        color={
-                          m.strength > 0
-                            ? "#f2c14e"
-                            : m.strength < 0
-                              ? "#ff8a80"
-                              : "#ffffff"
-                        }
-                        size={size * 0.8}
-                        delay={0}
-                      />
-                      {m.markings.map((k, j) => (
-                        <text
-                          key={j}
-                          x={k.at.x}
-                          y={k.at.y}
-                          textAnchor="middle"
-                          dominantBaseline="central"
-                          fontSize={size / 28}
-                          fill="#ff6bd6"
-                          stroke="rgba(0,0,0,0.8)"
-                          strokeWidth={size / 300}
-                          paintOrder="stroke"
-                        >
-                          {k.kind === "star" ? "✶" : "✚"}
-                        </text>
-                      ))}
-                    </g>
-                  ))}
-              {overlay === "lines" &&
-                lines.map((line, i) => {
-                  if (!line.found) return null;
-                  const dim = active && active !== line.key;
-                  return (
-                    <g
-                      key={line.key}
-                      style={{
-                        opacity: dim ? 0.2 : 1,
-                        transition: "opacity 200ms",
-                      }}
-                    >
-                      {line.segments.length > 1 && (
-                        <path
-                          d={toPath(line.path)}
-                          fill="none"
-                          stroke={LINE_COLORS[line.key]}
-                          strokeOpacity={0.55}
-                          strokeWidth={stroke * 0.45}
-                          strokeDasharray={`${stroke} ${stroke * 1.6}`}
-                          strokeLinecap="round"
-                        />
-                      )}
-                      {line.segments.map((seg, k) => (
-                        <path
-                          key={k}
-                          d={toPath(seg)}
-                          pathLength={1}
-                          fill="none"
-                          stroke={LINE_COLORS[line.key]}
-                          strokeWidth={
-                            active === line.key ? stroke * 1.5 : stroke
+          <div className="hasta-viewport">
+            <div className="relative" style={{ width: desk.zoom * 100 + "%" }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL from the camera */}
+              <img src={shot.url} alt={t.alt} className="block h-auto w-full" />
+              <svg
+                onClick={desk.tap}
+                style={{
+                  cursor:
+                    desk.mode === "trace" || desk.mode === "mark"
+                      ? "crosshair"
+                      : undefined,
+                }}
+                viewBox={`0 0 ${shot.width} ${shot.height}`}
+                className="absolute inset-0 h-full w-full"
+                aria-hidden="true"
+              >
+                {desk.mode === "view" &&
+                  overlay === "mounts" &&
+                  mounts
+                    .filter((m) => m.inView)
+                    .map((m) => (
+                      <g
+                        key={m.key}
+                        style={{
+                          opacity:
+                            activeMount && activeMount !== m.key ? 0.25 : 1,
+                          transition: "opacity 200ms",
+                        }}
+                      >
+                        <polygon
+                          points={m.outline
+                            .map((p) => `${p.x},${p.y}`)
+                            .join(" ")}
+                          fill={
+                            m.strength > 0
+                              ? "rgba(242,193,78,0.16)"
+                              : m.strength < 0
+                                ? "rgba(239,123,118,0.14)"
+                                : "rgba(255,255,255,0.08)"
                           }
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="palm-draw"
-                          style={{
-                            animationDelay: `${i * 450 + k * 150}ms`,
-                            filter: "drop-shadow(0 0 3px rgba(0,0,0,0.7))",
-                          }}
+                          stroke="rgba(255,255,255,0.55)"
+                          strokeWidth={stroke * 0.35}
+                          strokeDasharray={`${stroke} ${stroke}`}
                         />
-                      ))}
-                      <LineLabel
-                        at={labels[line.key]!}
-                        text={reading.lines[i].name}
-                        color={LINE_COLORS[line.key]}
-                        size={size}
-                        delay={i * 450 + 500}
-                      />
-                    </g>
-                  );
-                })}
-            </svg>
+                        <LineLabel
+                          at={{ x: m.centre.x, y: m.centre.y + size / 70 }}
+                          text={t.mountShort[m.key]}
+                          color={
+                            m.strength > 0
+                              ? "#f2c14e"
+                              : m.strength < 0
+                                ? "#ff8a80"
+                                : "#ffffff"
+                          }
+                          size={size * 0.8}
+                          delay={0}
+                        />
+                        {m.markings.map((k, j) => (
+                          <text
+                            key={j}
+                            x={k.at.x}
+                            y={k.at.y}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize={size / 28}
+                            fill="#ff6bd6"
+                            stroke="rgba(0,0,0,0.8)"
+                            strokeWidth={size / 300}
+                            paintOrder="stroke"
+                          >
+                            {k.kind === "star" ? "✶" : "✚"}
+                          </text>
+                        ))}
+                      </g>
+                    ))}
+                {desk.mode === "view" &&
+                  overlay === "lines" &&
+                  lines.map((line, i) => {
+                    if (!line.found) return null;
+                    const dim = active && active !== line.key;
+                    return (
+                      <g
+                        key={line.key}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          focus(line.key);
+                        }}
+                        style={{
+                          cursor: "pointer",
+                          opacity: dim ? 0.2 : 1,
+                          transition: "opacity 200ms",
+                        }}
+                      >
+                        {line.segments.length > 1 && (
+                          <path
+                            d={toPath(line.path)}
+                            fill="none"
+                            stroke={LINE_COLORS[line.key]}
+                            strokeOpacity={0.55}
+                            strokeWidth={stroke * 0.45}
+                            strokeDasharray={`${stroke} ${stroke * 1.6}`}
+                            strokeLinecap="round"
+                          />
+                        )}
+                        {line.segments.map((seg, k) => (
+                          <path
+                            key={k}
+                            d={toPath(seg)}
+                            pathLength={1}
+                            fill="none"
+                            stroke={LINE_COLORS[line.key]}
+                            strokeWidth={
+                              active === line.key ? stroke * 1.5 : stroke
+                            }
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="palm-draw"
+                            pointerEvents="stroke"
+                            style={{
+                              animationDelay: `${i * 450 + k * 150}ms`,
+                              filter: "drop-shadow(0 0 3px rgba(0,0,0,0.7))",
+                            }}
+                          />
+                        ))}
+                        <LineLabel
+                          at={labels[line.key]!}
+                          text={reading.lines[i].name}
+                          color={LINE_COLORS[line.key]}
+                          size={size}
+                          delay={i * 450 + 500}
+                        />
+                      </g>
+                    );
+                  })}
+                {desk.overlay}
+              </svg>
+            </div>
           </div>
-          <div className="flex justify-center px-4 pt-4">
+          {desk.tools}
+          <div
+            hidden={desk.mode !== "view"}
+            className="flex justify-center px-4 pt-4"
+          >
             <SegmentedControl
               layoutId="palm-overlay"
               value={overlay}
@@ -1003,7 +1130,10 @@ function PalmResult({
               ]}
             />
           </div>
-          <figcaption className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <figcaption
+            hidden={desk.mode !== "view"}
+            className="flex flex-wrap items-center justify-between gap-3 p-4"
+          >
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
               {reading.lines.map((l) => (
                 <li
@@ -1037,7 +1167,7 @@ function PalmResult({
         <div className="space-y-4">
           <ul
             className="flex flex-wrap gap-1.5 text-xs"
-            aria-label="Photo checks"
+            aria-label={hi ? "तस्वीर की जाँच" : "Photo checks"}
           >
             {[
               [t.checks.sharp, !issues.includes("blurry")],
@@ -1118,6 +1248,7 @@ function PalmResult({
             )}
           </section>
 
+          {desk.dashboard}
           <h2 id="palm-lines" className="text-xl font-semibold">
             {t.lines}
           </h2>
@@ -1158,6 +1289,21 @@ function PalmResult({
                   <span className="palm-trace" key={line.key}>
                     {line.found ? (
                       <>
+                        <strong>
+                          {line.depth === 0
+                            ? hi
+                              ? "हाथ से अंकित"
+                              : "Hand traced"
+                            : issues.length ||
+                                line.depth < 1.35 ||
+                                line.coverage < 0.5
+                              ? hi
+                                ? "दोबारा जाँचें"
+                                : "Check trace"
+                              : hi
+                                ? "स्पष्ट संकेत"
+                                : "Distinct trace"}
+                        </strong>
                         <span>
                           {Math.round(line.coverage * 100)}%{" "}
                           {hi ? "विस्तार" : "span"} · {line.segments.length}{" "}
@@ -1201,7 +1347,11 @@ function PalmResult({
         </div>
       </div>
 
-      <section id="palm-mounts" aria-label="Mounts" className="space-y-4">
+      <section
+        id="palm-mounts"
+        aria-label={hi ? "पर्वत" : "Mounts"}
+        className="space-y-4"
+      >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold tracking-tight text-cream">
@@ -1210,7 +1360,7 @@ function PalmResult({
             <p className="mt-1 max-w-2xl text-sm text-muted">{t.mountsBody}</p>
           </div>
           {charts.length > 0 && (
-            <label className="text-xs text-muted">
+            <label className="text-sm text-muted">
               {t.compare}{" "}
               <select
                 value={chartKey}
@@ -1227,6 +1377,24 @@ function PalmResult({
             </label>
           )}
         </div>
+        {chartKey && (
+          <a href="#palm-guide" className="hasta-return">
+            {hi ? "D1, D9 और D10 का विवरण" : "See D1, D9 & D10 placements"} ↓
+          </a>
+        )}
+        {charts.length === 0 && (
+          <a
+            className="hasta-return"
+            href={hi ? "/hi/kundali" : "/kundali"}
+            target="_blank"
+            rel="noopener"
+          >
+            {hi
+              ? "ग्रह तुलना के लिए पहले कुंडली खोलें और फिर नया स्कैन लें"
+              : "Open a Kundli before your next scan to compare planets"}{" "}
+            ↗
+          </a>
+        )}
         {dominant.length > 0 && (
           <p className="card-edge rounded-2xl px-5 py-4 text-sm text-cream">
             {t.strongest(
@@ -1264,6 +1432,7 @@ function PalmResult({
                   type="button"
                   className="mount-locate"
                   onClick={() => {
+                    desk.explore();
                     setOverlay("mounts");
                     setActiveMount(m.key);
                     figure.current?.scrollIntoView({ block: "start" });
@@ -1320,6 +1489,19 @@ function PalmResult({
           </dl>
         </section>
       )}
+      {desk.further}
+      <PalmArchive
+        hi={hi}
+        report={desk.report}
+        photo={shot.url}
+        pin={pin}
+        onPin={onPin}
+        onNext={() => {
+          onRetake();
+          window.scrollTo({ top: 0 });
+        }}
+      />
+      {desk.printable}
     </div>
   );
 }

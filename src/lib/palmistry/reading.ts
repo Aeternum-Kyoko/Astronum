@@ -113,7 +113,7 @@ const first = (l: TracedLine) => l.path[0];
 const last = (l: TracedLine) => l.path.at(-1)!;
 
 function common(l: TracedLine, T: Tr) {
-  const depth = l.depth >= 1.9 ? T("Deep", "गहरी") : l.depth >= 1.35 ? T("Clear", "स्पष्ट") : T("Faint", "हल्की");
+  const depth = l.depth === 0 ? T("Hand traced","हाथ से अंकित") : l.depth >= 1.9 ? T("Deep", "गहरी") : l.depth >= 1.35 ? T("Clear", "स्पष्ट") : T("Faint", "हल्की");
   const breakTrait = breaks(l) === 1 ? T("One break", "एक टूटन") : T(`${breaks(l)} breaks`, `${breaks(l)} टूटन`);
   return { depth, breakTrait };
 }
@@ -199,8 +199,8 @@ function lifeLine(l: TracedLine, T: Tr): LineReading {
     traits.push(T("Close to thumb", "अँगूठे के पास"));
     parts.push(T("It hugs the ball of the thumb: you guard your energy and do best with rest and a steady routine.", "यह अँगूठे के उभार के पास चलती है: आप अपनी ऊर्जा सँभालकर रखते हैं और आराम व स्थिर दिनचर्या से सबसे अच्छा करते हैं।"));
   }
-  if (l.depth >= 1.9) parts.push(T("Its depth shows a robust constitution and drive.", "इसकी गहराई मज़बूत शरीर और लगन दिखाती है।"));
-  else if (l.depth < 1.35) parts.push(T("Being fine, it asks you to look after your energy rather than run on reserves.", "पतली होने से यह कहती है कि ऊर्जा का ध्यान रखें, उसे खर्च करते न रहें।"));
+  if (l.depth >= 1.9) parts.push(T("Palmists associate a distinct crease with drive.", "पारंपरिक मत में स्पष्ट रेखा लगन से जुड़ी है।"));
+  else if (l.depth > 0 && l.depth < 1.35) parts.push(T("Being fine, it asks you to look after your energy rather than run on reserves.", "पतली होने से यह कहती है कि ऊर्जा का ध्यान रखें, उसे खर्च करते न रहें।"));
   if (end.t > 0.85) traits.push(T("Reaches the wrist", "कलाई तक"));
   if (breaks(l) > 0) {
     traits.push(breakTrait);
@@ -237,10 +237,7 @@ function fate(l: TracedLine, life: TracedLine, T: Tr): LineReading {
 const names = (k: LineKey, T: Tr) => ({ name: T(LINE_INFO[k].name, LINE_INFO[k].nameHi), nameHi: LINE_INFO[k].nameHi });
 
 function missing(k: LineKey, T: Tr): LineReading {
-  const text =
-    k === "fate"
-      ? T("No clear fate line showed up. Many palms have only a faint one or none at all; it is read as a free-spirited path you shape yourself rather than one set by duty.", "स्पष्ट भाग्य रेखा नहीं दिखी। कई हथेलियों में यह हल्की होती है या होती ही नहीं; इसे कर्तव्य से तय नहीं, अपने बनाए स्वतंत्र मार्ग के रूप में पढ़ा जाता है।")
-      : T(`The ${LINE_INFO[k].name.toLowerCase()} didn't show clearly in this photo. Try brighter, even light from the side and keep the palm flat and in focus.`, `इस फ़ोटो में ${LINE_INFO[k].nameHi} साफ़ नहीं दिखी। बगल से तेज़, समान रोशनी में हथेली को सपाट और फ़ोकस में रखकर फिर से कोशिश करें।`);
+  const text = T(`The ${LINE_INFO[k].name.toLowerCase()} didn't show clearly in this photo. Try brighter, even light from the side and keep the palm flat and in focus.`, `इस फ़ोटो में ${LINE_INFO[k].nameHi} साफ़ नहीं दिखी। बगल से तेज़, समान रोशनी में हथेली को सपाट और फ़ोकस में रखकर फिर से कोशिश करें।`);
   return { key: k, ...names(k, T), found: false, traits: [k === "fate" ? T("Not visible", "दिखाई नहीं दी") : T("Not detected", "पहचानी नहीं गई")], text };
 }
 
@@ -261,7 +258,7 @@ export function readPalm(lines: TracedLine[], world: Landmark[] | null, locale: 
     : { name: T("Hand shape", "हाथ का आकार"), sanskrit: "", text: T("Hold your whole hand in view, fingers together, to read its shape.", "हाथ का आकार पढ़ने के लिए पूरा हाथ, उँगलियाँ साथ रखकर, दिखाएँ।"), palm: "", fingers: "" };
   const fingers = measures ? fingerTraits(measures, T) : [];
 
-  const deepest = lines.filter((l) => l.found).sort((a, b) => b.depth - a.depth)[0];
+  const deepest = lines.filter((l) => l.found && l.depth>0).sort((a, b) => b.depth - a.depth)[0];
   const lead: Record<LineKey, [string, string]> = {
     heart: ["your feelings and relationships lead the way", "आपकी भावनाएँ और संबंध आगे रहते हैं"],
     head: ["your mind and judgement lead the way", "आपका मन और विवेक आगे रहते हैं"],
