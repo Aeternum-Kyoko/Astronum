@@ -1,5 +1,6 @@
 "use client";
 
+import {nakshatraLord} from "@/lib/astrology/dasha";
 import { useState, type ReactNode } from "react";
 import type { KundaliChart } from "@/lib/astrology/types";
 import { houseSignification, planetKeynote, signKeynote } from "@/lib/astrology/content";
@@ -27,7 +28,7 @@ export default function KundliStart({ chart, mode, go, numbers }: { chart:Kundal
   const running = periodsAt(chart.dashas,a.at,3);
   return <div className="rebuilt-start">
     <header className="rebuilt-introduction"><span>{hi ? mode === "user" ? "आपकी कुंडली, सरल व्याख्या" : "ज्योतिषी कार्यक्षेत्र" : mode === "user" ? "Your chart. Your understanding." : "The astrologer's casebook"}</span><h2>{hi ? mode === "user" ? "अपने जन्म आकाश को समझें।" : "स्थिति से गणना तक।" : mode === "user" ? "Meet your birth chart." : "From placements to evidence."}</h2><p>{hi ? mode === "user" ? "कुंडली से शुरू करें। ग्रह चुनें, उसका अर्थ समझें और फिर अपनी रुचि का विषय खोलें।" : "ग्रह स्थिति, बल, दशा और विशेष पद्धतियों को एक क्रम में देखें।" : mode === "user" ? "Start with the chart. Select a planet, understand its meaning, then explore the chapters that matter to you." : "Inspect positions first, then investigate strengths, timing, divisional charts and specialist systems."}</p></header>
-    <div className="rebuilt-birth-facts"><span>{hi ? "लग्न" : "Lagna"}<strong>{n(chart.ascendant.sign)} {skyDegreeText(chart.ascendant.siderealLongitude)}</strong></span><span>{hi ? "चंद्र राशि" : "Moon sign"}<strong>{n(moon.sign)}</strong></span><span>{hi ? "जन्म नक्षत्र" : "Birth star"}<strong>{n(moon.nakshatra)} · {hi ? "पद" : "Pada"} {moon.pada}</strong></span></div>
+    <div className="rebuilt-birth-facts"><span>{hi ? "लग्न" : "Lagna"}<strong>{n(chart.ascendant.sign)} {skyDegreeText(chart.ascendant.siderealLongitude)}</strong></span><span>{hi ? "चंद्र राशि" : "Moon sign"}<strong>{n(moon.sign)}</strong></span><span>{hi ? "जन्म नक्षत्र" : "Birth star"}<strong>{n(moon.nakshatra)} · {n(nakshatraLord(moon.nakshatraIndex))} · {hi ? "पद" : "Pada"} {moon.pada}</strong></span></div>
     <section className="rebuilt-feature-chart" aria-label={hi ? "मुख्य कुंडली" : "Featured chart"}><div className="rebuilt-chart-controls"><div role="group" aria-label={hi ? "कुंडली चुनें" : "Choose overview chart"}>{(["D1","D9","D10"] as const).map(key => <button type="button" key={key} aria-pressed={varga === key} onClick={() => setVarga(key)}>{key}<span>{key === "D1" ? hi ? "जन्म" : "Birth" : key === "D9" ? hi ? "नवांश" : "Navamsa" : hi ? "करियर" : "Career"}</span></button>)}</div><ChartStyleButtons value={a.style} onChange={style => a.update({style})} /></div>
       {varga !== "D1" && <BirthReliabilityBadge chart={chart} varga={varga} go={go} />}
       <div className="rebuilt-chart-art"><KundliChart style={a.style} ascendantSignIndex={division.ascendant.signIndex} planets={varga === "D1" ? chart.planets : division.planets} selected={a.selected} onPick={selected => a.update({selected})} ariaLabel={`${varga} ${hi ? "कुंडली" : "chart"}`} /></div>

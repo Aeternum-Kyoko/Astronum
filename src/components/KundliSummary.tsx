@@ -1,4 +1,5 @@
 "use client";
+import {nakshatraLord} from "@/lib/astrology/dasha";
 import { ruleSupport } from "@/lib/astrology/ruleSupport";
 
 import { useLocale } from "@/lib/i18n/LocaleContext";
@@ -44,7 +45,7 @@ export default function KundliSummary({ chart, report, go, style, setStyle }: { 
         <PickDetail chart={chart} report={report} pick={pick} marks={marks} onClose={()=>setPick(null)}/>
       </section>
       <section className="rounded-3xl border border-border p-5 sm:p-7"><p className="text-xs font-semibold uppercase tracking-widest text-gold-bright">{L("Your current chapter","आपका वर्तमान अध्याय")}</p><h2 className="mt-4 text-3xl font-bold leading-tight text-cream">{running.map(p=>n(p.lord)).join(" › ")||"—"}</h2><p className="mt-2 text-xs text-muted">{running.map((_,i)=>n(LEVEL[i])).join(" › ")}</p>{!report&&<p className="mt-2 text-xs text-muted">{L("Current timing will appear when the report loads.","रिपोर्ट आने पर वर्तमान समय-संदर्भ दिखेगा।")}</p>}
-        <dl className="mt-6 divide-y divide-border"><Row label={L("Ascendant","लग्न")} value={`${n(chart.ascendant.sign)} ${chart.ascendant.degreeInSign.toFixed(2)}°`}/><Row label={L("Moon","चंद्र")} value={`${n(moon.sign)} · ${n(moon.nakshatra)} / ${moon.pada}`}/>{change&&<Row label={L("Next dasha change","अगला दशा बदलाव")} value={date(change.end)}/>}<Row label={L("Sade Sati","साढ़ेसाती")} value={chart.sadeSati.active?L("Active","सक्रिय"):L("Not active","सक्रिय नहीं")}/></dl>
+        <dl className="mt-6 divide-y divide-border"><Row label={L("Ascendant","लग्न")} value={`${n(chart.ascendant.sign)} ${chart.ascendant.degreeInSign.toFixed(2)}°`}/><Row label={L("Moon","चंद्र")} value={`${n(moon.sign)} · ${n(moon.nakshatra)} · ${n(nakshatraLord(moon.nakshatraIndex))} / ${moon.pada}`}/>{change&&<Row label={L("Next dasha change","अगला दशा बदलाव")} value={date(change.end)}/>}<Row label={L("Sade Sati","साढ़ेसाती")} value={chart.sadeSati.active?L("Active","सक्रिय"):L("Not active","सक्रिय नहीं")}/></dl>
         <button type="button" onClick={()=>go("dashas")} className="mt-5 text-sm font-semibold text-gold-bright">{L("Explore this period →","यह अवधि पढ़ें →")}</button>
         <div className="mt-6 rounded-2xl border border-gold/25 p-4"><p className="text-sm font-semibold text-cream">{L("Birth-time precision","जन्म-समय सटीकता")}: {precision==="unknown"?L("Not documented","दर्ज नहीं"):precision==="0"?L("Recorded exact time","दर्ज सटीक समय"):`±${precision} ${L("minutes","मिनट")}`}</p><p className="mt-2 text-xs leading-relaxed text-muted">{L("Check the interval before relying on divisional houses or fine timing.","वर्ग भाव या सूक्ष्म समय पर निर्भर होने से पहले अंतराल जाँचें।")}</p><button type="button" onClick={()=>go("precision")} className="mt-3 text-xs font-semibold text-gold-bright">{L("Check what changes →","बदलाव जाँचें →")}</button></div>
       </section>
@@ -108,7 +109,7 @@ function PickDetail({ chart, report, pick, marks, onClose }: { chart: KundaliCha
       {planet && (
         <div className="mt-3 space-y-3">
           <p className="font-tabular text-sm text-muted">
-            {[`${planet.degreeInSign.toFixed(2)}°`, `${planet.nakshatra} pada ${planet.pada}`, planet.dignity, marks[planet.planet], planet.retrograde ? "retrograde" : null].filter(Boolean).join(", ")}
+            {[`${planet.degreeInSign.toFixed(2)}°`, `${planet.nakshatra} · ${nakshatraLord(planet.nakshatraIndex)} · pada ${planet.pada}`, planet.dignity, marks[planet.planet], planet.retrograde ? "retrograde" : null].filter(Boolean).join(", ")}
           </p>
           {reading ? (
             <>

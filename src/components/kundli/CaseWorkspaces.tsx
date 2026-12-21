@@ -786,7 +786,7 @@ export function ComparisonWorkspace({ chart }: Props) {
                       {c.input.name} · {key} · {c.input.date} {c.input.time} · {c.input.place} · {c.input.timeAccuracy??"recorded"}
                     </h4>
                     <div className="research-chart">
-                      <KundliChart
+                      <KundliChart sourceChart={c} chartKey={key}
                         ascendantSignIndex={
                           key === "D1"
                             ? c.ascendant.signIndex

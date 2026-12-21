@@ -48,7 +48,7 @@ export interface CreaseField {
  * input is (2 for a full-resolution photo); filters scale with it, and the
  * result is max-pooled back to the base grid so a fine crease survives intact.
  */
-export function creaseField(img: GrayImage, scale = 1): CreaseField {
+export function creaseField(img: GrayImage, scale = 1, widths = [2, 3.5]): CreaseField {
   const { width: w, height: h } = img;
   const valid = new Uint8Array(w * h);
   let mean = 0;
@@ -69,7 +69,7 @@ export function creaseField(img: GrayImage, scale = 1): CreaseField {
 
   const resp = new Float32Array(w * h);
   const orient = new Float32Array(w * h);
-  for (const base of [2, 3.5]) {
+  for (const base of widths) {
     const sigma = base * scale;
     const g = blur({ width: w, height: h, data: norm }, sigma).data;
     const s2 = sigma * sigma;

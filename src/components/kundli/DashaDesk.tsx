@@ -1,4 +1,5 @@
 "use client";
+import {DateTime} from "luxon"
 import { useState, useEffect, useRef } from "react";
 import {
   childPeriods,
@@ -12,7 +13,7 @@ import { term } from "@/lib/i18n/terms";
 import { useAnalysis } from "./AnalysisContext";
 
 export default function DashaDesk({ chart }: { chart: KundaliChart }) {
-  const { at, zone, live, resetNow } = useAnalysis()!;
+  const { at, zone, live, resetNow,update,date } = useAnalysis()!;
   const locale = useLocale(),
     hi = locale === "hi";
   const current = periodsAt(chart.dashas, at);
@@ -112,6 +113,8 @@ export default function DashaDesk({ chart }: { chart: KundaliChart }) {
           </button>
         )}
       </div>
+      <input className="desk-extra" aria-label={hi?"दशा तिथि":"Dasha date"} type="date" value={date} onChange={e=>{if(e.target.value)update({date:e.target.value})}}/>
+      <div className="dasha-track">{rows.map((p,i)=><button key={i} title={term(locale,p.lord)+" · "+fmt.format(p.start)+" – "+fmt.format(p.end)} aria-current={p.start<=at&&at<p.end?"time":undefined} style={{flexGrow:+p.end-+p.start}} onClick={()=>{const t=DateTime.fromMillis(Math.ceil(+p.start/1000)*1000,{zone});update({date:t.toISODate()!,time:t.toFormat("HH:mm:ss")})}}>{term(locale,p.lord).slice(0,2)}</button>)}</div>
       {current.length ? (
         <div className="period-now">
           {current.map((p, i) => (

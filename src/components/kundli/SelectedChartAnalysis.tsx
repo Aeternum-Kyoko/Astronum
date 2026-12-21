@@ -1,5 +1,6 @@
 "use client";
 
+import {nakshatraLord} from "@/lib/astrology/dasha";
 import { useMemo, useState } from "react";
 import { useAnalysis } from "./AnalysisContext";
 import { inspectChart, type InspectionPick } from "@/lib/astrology/chartInspection";
@@ -63,7 +64,7 @@ export default function SelectedChartAnalysis({ chart, chartKey, selected, onPic
       <small>{L("Whole-sign graha aspects in the selected chart; nodes use the seventh aspect. These are not degree-based or applying/separating aspects. Divisional aspect conventions differ by school.", "चुनी कुंडली में राशि-आधारित ग्रह दृष्टि; राहु-केतु की सप्तम दृष्टि। यह अंश-आधारित दृष्टि नहीं। वर्ग दृष्टि पर परंपराओं में भिन्नता है।")}</small>
     </section>
     <section hidden={section !== "connections"} className="inspection-chapter"><h4>{L("Birth-chart foundation", "जन्म कुंडली का आधार")}</h4>
-      {natal && <><p>D1: {n(natal.sign)} · {natal.degreeInSign.toFixed(2)}° · {L("House", "भाव")} {natal.house} · {n(natal.nakshatra)} {L("pada", "पद")} {natal.pada}.</p><p>{natal.retrograde ? L("Retrograde at birth", "जन्म में वक्री") : L("Direct at birth", "जन्म में मार्गी")}{natal.planet !== "Sun" && isCombust(natal, sun) ? L(" · Combust in D1", " · D1 में अस्त") : ""}{chartKey !== "D1" ? L(`. Its natal longitude maps to ${detail.sign} in ${chartKey} under the selected division algorithm.`, `। जन्म अंश चुनी वर्ग-पद्धति में ${chartKey} की ${n(detail.sign)} राशि में जाता है।`) : ""}</p></>}
+      {natal && <><p>D1: {n(natal.sign)} · {natal.degreeInSign.toFixed(2)}° · {L("House", "भाव")} {natal.house} · {n(natal.nakshatra)} · {n(nakshatraLord(natal.nakshatraIndex))} {L("pada", "पद")} {natal.pada}.</p><p>{natal.retrograde ? L("Retrograde at birth", "जन्म में वक्री") : L("Direct at birth", "जन्म में मार्गी")}{natal.planet !== "Sun" && isCombust(natal, sun) ? L(" · Combust in D1", " · D1 में अस्त") : ""}{chartKey !== "D1" ? L(`. Its natal longitude maps to ${detail.sign} in ${chartKey} under the selected division algorithm.`, `। जन्म अंश चुनी वर्ग-पद्धति में ${chartKey} की ${n(detail.sign)} राशि में जाता है।`) : ""}</p></>}
       {strength ? <p>{n(strength.planet)} · {L("Natal Shadbala", "जन्म षड्बल")}: {strength.rupas.toFixed(2)} / {strength.requiredRupas}. {L("This capacity measure belongs to the natal chart; it is not recalculated strength for this division.", "यह जन्म कुंडली का बल है; इस वर्ग के लिए अलग गणित बल नहीं।")}</p> : <p>{L("Shadbala is not available for this planet in this system.", "इस पद्धति में इस ग्रह का षड्बल उपलब्ध नहीं।")}</p>}
       <button type="button" onClick={() => go("shadbala")}>{L("Inspect strength calculations", "बल गणना देखें")} →</button>
     </section>

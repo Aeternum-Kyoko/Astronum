@@ -113,6 +113,7 @@ export function Upcoming({ chart, go }: Props) {
 export function PersonalCalendar({ chart, go }: Props) {
   const a = useAnalysis()!,
     hi = useLocale() === "hi";
+  const [yearly,setYearly]=useState(false)
   const [month, setMonth] = useState(a.date.slice(0, 7));
   const [anchor, setAnchor] = useState(a.date);
   const [day, setDay] = useState(0);
@@ -127,7 +128,7 @@ export function PersonalCalendar({ chart, go }: Props) {
   );
   const req = useCalculation<{ events: SkyEvent[] }>("/api/kundali/calendar", {
     birth: chart.input,
-    month,
+    month,yearly,
     ayanamsa: a.ayanamsa,
   });
   const events = (req.data?.events ?? []).filter(
@@ -135,7 +136,8 @@ export function PersonalCalendar({ chart, go }: Props) {
   );
   const local = (e: SkyEvent) =>
     DateTime.fromMillis(e.time, { zone: a.zone }).setLocale(hi ? "hi" : "en");
-  const visible = events.filter((e) => !day || local(e).day === day);
+  const monthly=events.filter(e=>local(e).month===first.month)
+  const visible = monthly.filter((e) => !day || local(e).day === day);
   function change(next: string) {
     setMonth(next);
     setDay(0);
@@ -193,6 +195,12 @@ export function PersonalCalendar({ chart, go }: Props) {
           </button>
         </div>
       </header>
+      <button className="desk-extra" aria-expanded={yearly} onClick={()=>setYearly(!yearly)}>{hi?"वार्षिक कैलेंडर":"Year calendar"} · {first.year} {yearly?"−":"+"}</button>
+      {yearly&&req.data&&<div className="year-cells">{Array.from({length:12},(_,i)=>{
+      const m=first.set({month:i+1}),group=events.filter(e=>local(e).month===i+1)
+      const chain=periodsAt(chart.dashas,m.toJSDate(),2).map(p=>hi?hindiTerm(p.lord):p.lord)
+      return <button key={i} aria-pressed={first.month===i+1} onClick={()=>change(m.toFormat("yyyy-MM"))}><b>{m.toFormat("LLLL")}</b><span>{chain.join(" / ")||"—"}</span><small>{group.filter(e=>e.type==="dasha").length} {hi?"दशा परिवर्तन":"period changes"} · {group.filter(e=>e.type==="transit").length} {hi?"गोचर":"ingresses"}</small></button>
+      })}</div>}
       <div className="calendar-filters">
         {["all", "transit", "dasha"].map((v, i) => (
           <button
@@ -234,7 +242,7 @@ export function PersonalCalendar({ chart, go }: Props) {
             ))}
             {Array.from({ length: first.daysInMonth ?? 0 }, (_, i) => {
               const date = first.plus({ days: i }),
-                onDay = events.filter((e) => local(e).day === i + 1);
+                onDay = monthly.filter((e) => local(e).day === i + 1);
               return (
                 <button
                   key={i}

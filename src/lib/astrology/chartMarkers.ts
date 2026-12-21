@@ -7,9 +7,10 @@ import type { KundaliChart } from "./types";
  * Status marks drawn next to a planet in every chart, as in printed Indian
  * kundlis: exalted ↑, debilitated ↓, retrograde R, combust C, vargottama V.
  */
-export type Marker = "↑" | "↓" | "R" | "C" | "V";
+export type Marker = "↑" | "↓" | "R" | "C" | "V" | "O" | "M";
 
 export const MARKER_MEANING: Record<Marker, string> = {
+  O:"Own Sign", M:"Moolatrikona",
   "↑": "Exalted",
   "↓": "Debilitated",
   R: "Retrograde",

@@ -31,7 +31,7 @@ const HOUSE_CONTEXT = [
   ["networks and gains", "संबंध-जाल और लाभ"],
   ["distant places, withdrawal and expenses", "दूर स्थान, एकांत और खर्च"],
 ] as const;
-const MARKER_HI: Record<Marker, string> = { "↑": "उच्च", "↓": "नीच", R: "वक्री", C: "अस्त", V: "वर्गोत्तम" };
+const MARKER_HI: Record<Marker, string> = { M:"मूलत्रिकोण", O:"स्वराशि", "↑": "उच्च", "↓": "नीच", R: "वक्री", C: "अस्त", V: "वर्गोत्तम" };
 
 /** A restrained synthesis of already-calculated evidence, never an event probability. */
 export function assessTopic(

@@ -878,3 +878,54 @@ body:has(.mobile-sheet-root) nav.chart-phone-tabs {visibility:hidden}
  .kundli-rebuilt .house-compass .compass-plot button {grid-template-columns:minmax(0,1fr) 20px}
  .house-compass .compass-links button {font-size:.78rem}
 }
+
+.kundli-profile-heading .birth-record-open{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;grid-column:1/-1;color:var(--studio-accent);font-size:.9rem;font-weight:600;padding:7px 3px;text-align:left}
+.birth-record-open span{font-size:1.12rem}
+html:has(dialog.birth-sheet[open]){overflow:hidden}
+dialog.birth-sheet{margin:auto;padding:0;width:min(740px,94vw);max-width:94vw;max-height:88dvh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--color-border);border-radius:20px;background:var(--color-surface);color:var(--color-cream);box-shadow:0 24px 100px #0005;text-align:left}
+dialog.birth-sheet::backdrop{background:#031817aa;backdrop-filter:blur(5px)}
+dialog.birth-sheet header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:linear-gradient(115deg,#0b292b,#184b45);color:#fff7e4;padding:20px 24px;overflow-wrap:anywhere}
+dialog.birth-sheet header small{color:#f8d295;font-size:.9rem}
+dialog.birth-sheet header h2{font:500 1.7rem/1.3 Georgia,serif;color:inherit;margin:4px 0}
+dialog.birth-sheet header p{color:#d7ebe7;font-size:.92rem}
+dialog.birth-sheet header button{border:1px solid #ffffff50;border-radius:50%;width:42px;height:42px;flex:none;font-size:1.6rem;color:white}
+.birth-sheet-body{padding:0 clamp(14px,3vw,24px) 22px}
+.birth-sheet .birth-sheet-body h3{font-size:1.05rem;color:var(--studio-accent);padding:18px 0 9px;font-weight:600}
+.birth-sheet .birth-sheet-body dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px;border-top:1px solid var(--color-border);padding-top:10px;margin:0}
+.birth-sheet .birth-sheet-body dt{color:var(--color-muted);font-size:.85rem}
+.birth-sheet .birth-sheet-body dd{font-size:1rem;overflow-wrap:anywhere;line-height:1.45;margin:2px 0 0}
+@media(max-width:600px){.birth-sheet .birth-sheet-body dl{grid-template-columns:repeat(2,minmax(0,1fr))}dialog.birth-sheet header{padding:14px}.kundli-profile-heading .birth-record-open{min-height:44px}}
+.graha-float{position:fixed;z-index:150;right:16px;top:105px;width:min(382px,94vw);max-height:calc(100dvh - 130px);overflow:auto;overscroll-behavior:contain;background:var(--color-surface);color:var(--color-cream);border:1px solid #ac8b52;border-radius:18px;padding:0 18px 16px;box-shadow:0 15px 56px #0005;font-size:.93rem}
+.graha-float header{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#103635;color:#ffdea5;margin:0 -18px 12px;padding:10px 18px;font:500 1.35rem Georgia,serif}
+.graha-float header button{width:38px;height:38px;border:1px solid #ffffff55;border-radius:50%}
+.graha-float dl div{display:flex;justify-content:space-between;padding:9px 0;gap:14px;border-bottom:1px solid var(--color-border)}
+.graha-float dt{color:var(--color-muted)}
+.graha-float dd{text-align:right;font-weight:550}
+.graha-float dl{margin-bottom:12px}
+.graha-cells,.year-cells,.power-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.graha-cells button,.year-cells button,.desk-extra,.toggle-rail{padding:9px;border:1px solid var(--color-border);border-radius:10px;font-size:.9rem;overflow-wrap:anywhere}
+.graha-cells button[aria-pressed=true],.year-cells button[aria-pressed=true]{background:#15423c;color:#ffda96}
+.year-cells button{display:grid;text-align:left;gap:4px}
+.power-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px}
+.power-grid section div{display:grid;grid-template-columns:70px 1fr 48px;align-items:center;gap:6px;padding:5px}
+.power-grid meter{width:100%;height:17px}
+.bindu-chart{margin:14px auto;width:min(100%,420px);background:#103132;border-radius:10px}
+.bindu-chart g,.desk-extra summary{cursor:pointer}
+.bindu-chart g:focus polygon{stroke:white;stroke-width:4}
+.dasha-track{display:flex;gap:2px;margin:10px 0;overflow:hidden}
+.dasha-track button{min-width:0;flex-basis:0;overflow:hidden;font-size:.78rem;min-height:38px;background:#205550;color:#fff8eb;border-radius:4px}
+.dasha-track button[aria-current]{background:#f4ce86;color:#132724}
+.studio-chart-workspace .studio-chart-cards .chart-draw{width:var(--desk-size,100%)!important;margin-inline:auto}
+.kundli-rebuilt .obs-clock .obs-clock-inputs{display:flex!important;flex-wrap:wrap}
+.desk-extra select{color:var(--color-cream);background:var(--color-surface);padding:8px}
+.desk-extra label{display:flex;gap:8px;align-items:center}
+.toggle-rail{display:none}
+@media(min-width:1024px){
+.kundli-sidebar .toggle-rail{display:block;color:var(--studio-accent);padding:5px 8px}
+.kundli-rebuilt .kundli-section-layout[data-compact=true]{grid-template-columns:56px minmax(0,1fr)!important}
+.kundli-rebuilt [data-compact=true] .kundli-sidebar{width:56px!important;padding:6px!important}
+.kundli-rebuilt [data-compact=true] .kundli-sidebar>:not(.toggle-rail){display:none!important}
+}
+@media(max-width:760px){.graha-float{top:auto;right:2vw;bottom:76px;width:96vw;max-height:47dvh}.year-cells{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.dasha-track button{min-width:16px;font-size:.72rem}.dasha-track{gap:1px}.dasha-track button:focus-visible{outline:2px solid #f8ce7d;outline-offset:-2px}

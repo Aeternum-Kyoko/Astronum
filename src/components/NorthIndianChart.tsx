@@ -68,10 +68,10 @@ export default function NorthIndianChart({
   const hi = locale === "hi";
   const tr = (s: string) => (hi ? term("hi", s) : s);
   const byHouse = new Map<number, ChartPlanet[]>();
-  function center(house:number):readonly [number,number] {
+  function center(house:number,source?:string):readonly [number,number] {
     const occupants=byHouse.get(house)??[];
-    if(selected?.kind==="planet" && house===relationships?.focusHouse){
-      const index=occupants.findIndex(p=>p.planet===selected.planet&&(!selected.layer||selected.layer===p.layer));
+    if(source||(selected?.kind==="planet" && house===relationships?.focusHouse)){
+      const index=occupants.findIndex(p=>source?p.planet===source:selected?.kind==="planet"&&p.planet===selected.planet&&(!selected.layer||selected.layer===p.layer));
       if(index>=0){
         const [x,y]=layoutHouse(house,occupants.length,house===1?12:0).points[index];
         return [x,y-4];

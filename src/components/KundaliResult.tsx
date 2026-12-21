@@ -319,6 +319,7 @@ function KundaliWorkspace({
   loadSections?: (sections: HeavySection[]) => void;
 }) {
   const locale = useLocale();
+  const [compact,collapse]=useDeviceStore<boolean>("compact-kundli-sidebar",false);
   const [savedMode, saveMode] = useDeviceStore<string>(
     "astronum-kundli-mode",
     "user",
@@ -458,6 +459,7 @@ function KundaliWorkspace({
     if (need?.length && report) loadSections?.(need);
   }, [tab, report, loadSections]);
 
+  useEffect(()=>{window.dispatchEvent(new CustomEvent("inspect-graha",{detail:null}))},[tab])
   const go = (slug: string) => {
     if (TAB_SLUGS[slug]) setTab(TAB_SLUGS[slug]);
   };
@@ -474,8 +476,9 @@ function KundaliWorkspace({
       data-mode={mode}
       data-active-tab={tab}
     >
-      <div className="kundli-section-layout print:hidden">
+      <div className="kundli-section-layout print:hidden" data-compact={!!compact}>
         <aside className="kundli-sidebar">
+          <button type="button" className="toggle-rail" aria-expanded={!compact} aria-label={pick(locale)("Toggle navigation","नेविगेशन बदलें")} onClick={()=>collapse(!compact)}>{compact?"☰":"‹ "+pick(locale)("Collapse","समेटें")}</button>
           <div className="kundli-profile-heading" id="kundli-profile">
           <StudioIdentity chart={chart}/>
           <button type="button" className="studio-mode-button" aria-pressed={mode === "astrologer"} onClick={() => changeMode(mode === "astrologer" ? "user" : "astrologer")}>

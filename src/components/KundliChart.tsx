@@ -1,5 +1,9 @@
 "use client";
 
+import { useDeviceStore } from "@/lib/useDeviceStore";
+import { useAnalysis } from "./kundli/AnalysisContext";
+import { getDignity } from "@/lib/astrology/dignity";
+import { SIGNS, type PlanetName } from "@/lib/astrology/constants";
 import { useState, useSyncExternalStore } from "react";
 
 const GLYPH_KEY = "astronum-chart-glyphs";
@@ -18,7 +22,9 @@ function setGlyphs(on: boolean) {
   }
   window.dispatchEvent(new Event("chart-glyphs"));
 }
-import NorthIndianChart, { type ChartPick } from "@/components/NorthIndianChart";
+import NorthIndianChart, {
+  type ChartPick,
+} from "@/components/NorthIndianChart";
 
 export type { ChartPick };
 import ChartGrid from "@/components/ChartGrid";
@@ -54,17 +60,23 @@ export interface ChartPoint {
  * follow signs (Bhava Chalit, Lal Kitab) pass the sign that house represents.
  */
 export default function KundliChart({
-  ascendantSignIndex,
-  planets,
+  ascendantSignIndex: base,
+  planets: raw,
+  sourceChart,
+  chartKey,
+  fixedReference = false,
   style: controlledStyle,
   onStyleChange,
   toggleId,
   showLegend = true,
-  onPick,
-  selected,
-  relationships,
+  onPick: pick,
+  selected: selection,
+  relationships: links,
   ariaLabel,
 }: {
+  sourceChart?: import("@/lib/astrology/types").KundaliChart;
+  chartKey?: import("@/lib/astrology/constants").VargaKey | "transit";
+  fixedReference?: boolean;
   ascendantSignIndex: number;
   planets: ChartPoint[];
   style?: ChartStyle;
@@ -79,14 +91,112 @@ export default function KundliChart({
 }) {
   const locale = useLocale();
   const t = useT();
+  const analysis = useAnalysis();
+  const hi = locale === "hi";
+  const [origin, setOrigin] = useState("birth");
+  const moon =
+    raw.find((p) => p.planet === "Moon" && p.layer !== "transit") ??
+    raw.find((p) => p.planet === "Moon");
+  const maha =
+    raw.find((p) => p.planet === analysis?.mahaLord && p.layer !== "transit") ??
+    raw.find((p) => p.planet === analysis?.mahaLord);
+  const canRotate = !!analysis && !fixedReference;
+  const anchor = canRotate
+    ? origin === "moon"
+      ? moon
+      : origin === "maha"
+        ? maha
+        : null
+    : null;
+  const ascendantSignIndex = anchor?.signIndex ?? base;
+  const offset = base - ascendantSignIndex;
+  const turn = (house: number, delta = offset) =>
+    ((house - 1 + delta + 12) % 12) + 1;
+  const [prefs] = useDeviceStore("chart-presentation", {
+    marks: true,
+    degrees: true,
+    sync: true,
+  });
+  const selected =
+    selection?.kind === "house"
+      ? { ...selection, house: turn(selection.house) }
+      : (selection ??
+        (prefs.sync && analysis?.selected?.kind === "planet"
+          ? analysis.selected
+          : null));
+  const onPick = pick
+    ? (p: ChartPick) => {
+        setDirection(p.kind === "house" ? "incoming" : "outgoing");
+        pick(p.kind === "house" ? { ...p, house: turn(p.house, -offset) } : p);
+        if (analysis)
+          window.dispatchEvent(
+            new CustomEvent("inspect-graha", {
+              detail:
+                p.kind === "planet"
+                  ? {
+                      planet: p.planet,
+                      sourceChart,
+                      key: p.layer === "transit" ? "transit" : chartKey,
+                    }
+                  : null,
+            }),
+          );
+      }
+    : undefined;
+  const relationships = links
+    ? {
+        ...links,
+        focusHouse: turn(links.focusHouse),
+        incoming: links.incoming.map((p) => ({ ...p, house: turn(p.house) })),
+        outgoing: links.outgoing.map((h) => turn(h)),
+      }
+    : null;
+  const planets = raw.map((p) => {
+    const dignity =
+      p.dignity ??
+      (!fixedReference
+        ? getDignity(p.planet as PlanetName, p.signIndex, p.degreeInSign)
+        : null);
+    const mark =
+      dignity === "Exalted"
+        ? "↑"
+        : dignity === "Debilitated"
+          ? "↓"
+          : dignity === "Moolatrikona"
+            ? "M"
+            : dignity === "Own Sign"
+              ? "O"
+              : "";
+    const existing = p.markers ?? (p.retrograde ? "R" : "");
+    return {
+      ...p,
+      dignity,
+      house: turn(p.house),
+      degreeInSign: prefs.degrees ? p.degreeInSign : undefined,
+      markers: !prefs.marks
+        ? ""
+        : existing.includes(mark)
+          ? existing
+          : mark + existing,
+    };
+  });
   const [ownStyle, setOwnStyle] = useState<ChartStyle>("north");
-  const [direction,setDirection]=useState<"both"|"incoming"|"outgoing">("outgoing");
-  const canFilter=!!relationships?.incoming.length&&!!relationships.outgoing.length;
-  const visibleLinks=!canFilter||!relationships?relationships:{
-    ...relationships,
-    incoming:direction==="outgoing"?[]:relationships.incoming,
-    outgoing:direction==="incoming"?[]:relationships.outgoing,
-  };
+  const [direction, setDirection] = useState<"both" | "incoming" | "outgoing">(
+    "outgoing",
+  );
+  const canFilter =
+    selected?.kind === "planet" && !!relationships?.incoming.length;
+  const visibleLinks = !relationships
+    ? null
+    : selected?.kind === "house"
+      ? { ...relationships, outgoing: [] }
+      : !canFilter
+        ? relationships
+        : {
+            ...relationships,
+            incoming: direction === "outgoing" ? [] : relationships.incoming,
+            outgoing: direction === "incoming" ? [] : relationships.outgoing,
+          };
   const style = controlledStyle ?? ownStyle;
   const setStyle = onStyleChange ?? setOwnStyle;
   const glyphs = useSyncExternalStore(
@@ -95,12 +205,51 @@ export default function KundliChart({
       return () => window.removeEventListener("chart-glyphs", cb);
     },
     readGlyphs,
-    () => false
+    () => false,
   );
-  const used = [...new Set(planets.flatMap((p) => [...(p.markers ?? (p.retrograde ? "R" : ""))]))] as Marker[];
+  const used = [
+    ...new Set(
+      planets.flatMap((p) => [...(p.markers ?? (p.retrograde ? "R" : ""))]),
+    ),
+  ] as Marker[];
 
   return (
     <div>
+      {canRotate && (moon || maha) && (
+        <div className="mb-2 flex flex-wrap items-center justify-center gap-2 text-sm">
+          <select
+            aria-label={hi ? "लग्न आधार" : "Chart reference"}
+            className="max-w-full rounded-lg border border-border bg-surface px-3 py-2 text-cream"
+            value={anchor ? origin : "birth"}
+            onChange={(e) => setOrigin(e.target.value)}
+          >
+            <option value="birth">{hi ? "मूल लग्न" : "Chart Lagna"}</option>
+            <option value="moon" disabled={!moon}>
+              {hi ? "चंद्र लग्न" : "Chandra Lagna"}
+            </option>
+            <option value="maha" disabled={!maha}>
+              {hi ? "महादशा लग्न" : "Mahadasha Lagna"}
+              {maha ? " · " + term(locale, maha.planet) : ""}
+            </option>
+          </select>
+          {anchor && (
+            <span className="text-gold-bright">
+              {hi ? "भाव 1" : "H1"} · {term(locale, SIGNS[ascendantSignIndex])}
+            </span>
+          )}
+          {anchor && (
+            <small className="w-full text-center text-muted">
+              {hi ? "विवरण मूल भावों से है" : "Reading uses original houses"}
+              {selected?.kind === "house"
+                ? " · H" +
+                  selected.house +
+                  " → H" +
+                  turn(selected.house, -offset)
+                : ""}
+            </small>
+          )}
+        </div>
+      )}
       {toggleId && (
         <div className="mb-5 flex justify-center">
           <SegmentedControl
@@ -117,45 +266,143 @@ export default function KundliChart({
       <div className="mx-auto max-w-md">
         <ZoomableChart>
           {style === "north" ? (
-            <NorthIndianChart ascendantSignIndex={ascendantSignIndex} planets={planets} onPick={onPick} selected={selected} relationships={visibleLinks} glyphs={glyphs} locale={locale} ariaLabel={ariaLabel} />
+            <NorthIndianChart
+              ascendantSignIndex={ascendantSignIndex}
+              planets={planets}
+              onPick={onPick}
+              selected={selected}
+              relationships={visibleLinks}
+              glyphs={glyphs}
+              locale={locale}
+              ariaLabel={ariaLabel}
+            />
           ) : (
-            <ChartGrid ascendantSignIndex={ascendantSignIndex} planets={planets} onPick={onPick} selected={selected} relationships={visibleLinks} glyphs={glyphs} locale={locale} ariaLabel={ariaLabel} />
+            <ChartGrid
+              ascendantSignIndex={ascendantSignIndex}
+              planets={planets}
+              onPick={onPick}
+              selected={selected}
+              relationships={visibleLinks}
+              glyphs={glyphs}
+              locale={locale}
+              ariaLabel={ariaLabel}
+            />
           )}
         </ZoomableChart>
       </div>
-      {relationships && <div className="aspect-key" aria-live="polite">
-        <div><strong>{selected?.kind==="planet"?term(locale,selected.planet)+" · ":""}{locale==="hi"?"भाव":"House"} {relationships.focusHouse}</strong>
-          {canFilter&&<div role="group" className="aspect-directions" aria-label={locale==="hi"?"दृष्टि दिशा":"Aspect direction"}>
-            {(["outgoing","incoming","both"] as const).map(key=><button type="button" key={key}
-              aria-pressed={direction===key} onClick={()=>setDirection(key)}>
-              {key==="outgoing"?(locale==="hi"?"दी गई":"Sent"):key==="incoming"?(locale==="hi"?"मिली":"Received"):(locale==="hi"?"दोनों":"Both")}
-            </button>)}
-          </div>}
+      {relationships && (
+        <div className="aspect-key" aria-live="polite">
+          <div>
+            <strong>
+              {selected?.kind === "planet"
+                ? term(locale, selected.planet) + " · "
+                : ""}
+              {locale === "hi" ? "भाव" : "House"} {relationships.focusHouse}
+            </strong>
+            {canFilter && (
+              <div
+                role="group"
+                className="aspect-directions"
+                aria-label={locale === "hi" ? "दृष्टि दिशा" : "Aspect direction"}
+              >
+                {(["outgoing", "incoming", "both"] as const).map((key) => (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={direction === key}
+                    onClick={() => setDirection(key)}
+                  >
+                    {key === "outgoing"
+                      ? locale === "hi"
+                        ? "दी गई"
+                        : "Sent"
+                      : key === "incoming"
+                        ? locale === "hi"
+                          ? "मिली"
+                          : "Received"
+                        : locale === "hi"
+                          ? "दोनों"
+                          : "Both"}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {!!visibleLinks?.outgoing.length && (
+            <div className="aspect-sentence">
+              <b>
+                {selected?.kind === "planet"
+                  ? term(locale, selected.planet)
+                  : "H" + relationships.focusHouse}
+              </b>
+              <span>{locale === "hi" ? "दृष्टि" : "aspects"} →</span>
+              <strong>
+                {visibleLinks.outgoing
+                  .map((h) => (locale === "hi" ? "भाव " : "House ") + h)
+                  .join(" · ")}
+              </strong>
+            </div>
+          )}
+          {!!visibleLinks?.incoming.length && (
+            <div className="aspect-sentence received">
+              <b>
+                {visibleLinks.incoming
+                  .map((p) => term(locale, p.planet))
+                  .join(", ")}
+              </b>
+              <span>
+                {locale === "hi"
+                  ? "दृष्टि"
+                  : visibleLinks.incoming.length === 1
+                    ? "aspects"
+                    : "aspect"}{" "}
+                →
+              </span>
+              <strong>
+                {selected?.kind === "planet"
+                  ? term(locale, selected.planet)
+                  : (locale === "hi" ? "भाव " : "House ") +
+                    relationships.focusHouse}
+              </strong>
+            </div>
+          )}
+          {!visibleLinks?.incoming.length && !visibleLinks?.outgoing.length && (
+            <span>
+              {locale === "hi"
+                ? "कोई दृष्टि नहीं"
+                : selected?.kind === "planet"
+                  ? "No aspects cast"
+                  : "No incoming aspects"}
+            </span>
+          )}
         </div>
-        {!!visibleLinks?.outgoing.length&&<div className="aspect-sentence">
-          <b>{selected?.kind==="planet"?term(locale,selected.planet):"H"+relationships.focusHouse}</b>
-          <span>{locale==="hi"?"दृष्टि":"aspects"} →</span>
-          <strong>{visibleLinks.outgoing.map(h=>(locale==="hi"?"भाव ":"House ")+h).join(" · ")}</strong>
-        </div>}
-        {!!visibleLinks?.incoming.length&&<div className="aspect-sentence received">
-          <b>{visibleLinks.incoming.map(p=>term(locale,p.planet)).join(", ")}</b>
-          <span>{locale==="hi"?"दृष्टि":visibleLinks.incoming.length===1?"aspects":"aspect"} →</span>
-          <strong>{selected?.kind==="planet"?term(locale,selected.planet):(locale==="hi"?"भाव ":"House ")+relationships.focusHouse}</strong>
-        </div>}
-        {!relationships.incoming.length&&!relationships.outgoing.length&&<span>{locale==="hi"?"कोई दृष्टि नहीं":"No incoming aspects"}</span>}
-      </div>}
+      )}
       <div className="mx-auto mt-4 flex max-w-md flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted">
-        {showLegend && used.length > 0 && (
-          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1" aria-label={t("Chart symbols")}>
+        {(showLegend || !!analysis) && used.length > 0 && (
+          <ul
+            className="flex flex-wrap justify-center gap-x-4 gap-y-1"
+            aria-label={t("Chart symbols")}
+          >
             {used.map((m) => (
               <li key={m}>
-                <span className={`mr-1 font-semibold ${m === "↓" || m === "C" || m === "R" ? "text-rose" : "text-gold-bright"}`}>{markerText(m, locale)}</span>
-                {t(MARKER_MEANING[m])}
+                <span
+                  className={`mr-1 font-semibold ${m === "↓" || m === "C" || m === "R" ? "text-rose" : "text-gold-bright"}`}
+                >
+                  {markerText(m, locale)}
+                </span>
+                {m === "O" || m === "M"
+                  ? term(locale, MARKER_MEANING[m])
+                  : t(MARKER_MEANING[m])}
               </li>
             ))}
           </ul>
         )}
-        <button type="button" onClick={() => setGlyphs(!glyphs)} aria-pressed={glyphs} className="rounded-full px-2 py-0.5 text-xs text-muted underline decoration-border underline-offset-4 hover:text-cream">
+        <button
+          type="button"
+          onClick={() => setGlyphs(!glyphs)}
+          aria-pressed={glyphs}
+          className="rounded-full px-2 py-0.5 text-xs text-muted underline decoration-border underline-offset-4 hover:text-cream"
+        >
           {glyphs ? t("Show names") : t("Show symbols")}
         </button>
       </div>

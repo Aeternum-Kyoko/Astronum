@@ -7,6 +7,8 @@ import { hindiTerm } from "@/lib/i18n/monthlyHindi";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { useAnalysis } from "./AnalysisContext";
 import "./desk-actions.css";
+import {useDeviceStore} from "@/lib/useDeviceStore"
+import {printReading} from "./printReading"
 
 export function DeskActions({
   chart,
@@ -24,6 +26,8 @@ export function DeskActions({
   const [houses, setHouses] = useState(a.houseView ?? "whole");
   const [style, setStyle] = useState(a.style);
   const [selected, setSelected] = useState<Chapter[]>([...chapters]);
+  const [prefs,savePrefs]=useDeviceStore("chart-presentation",{marks:true,degrees:true,sync:true})
+  const [language,setLanguage]=useState<"en"|"hi"|"both">(hi?"hi":"both")
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const title = pdf
@@ -208,6 +212,8 @@ export function DeskActions({
                   </label>
                 ))}
               </div>
+              <div className="desk-extra"><select value={language} aria-label="Report language" onChange={e=>setLanguage(e.target.value as typeof language)}><option value="both">English + हिन्दी</option><option value="hi">हिन्दी</option><option value="en">English</option></select>
+              <button disabled={!selected.length} onClick={()=>printReading(chart,a.at,selected,language)}>{L("Print chapter summaries / Save PDF","अध्याय सार प्रिंट / पीडीएफ")}</button></div>
               <button
                 className="desk-submit"
                 type="button"
@@ -296,6 +302,7 @@ export function DeskActions({
                   </>
                 )}
               </p>
+              <fieldset className="desk-extra"><legend>{L("Chart display · saved immediately","चार्ट दृश्य · तुरंत सहेजा")}</legend>{(["marks","degrees","sync"] as const).map((k,i)=><label key={k}><input type="checkbox" checked={prefs[k]} onChange={()=>savePrefs({...prefs,[k]:!prefs[k]})}/>{(hi?["ग्रह संकेत","अंश","ग्रह चयन साथ रखें"]:["Planet markers","Degrees","Sync planet selection"])[i]}</label>)}</fieldset>
               <button className="desk-submit" type="button" onClick={apply}>
                 {ayan === a.ayanamsa
                   ? L("Apply settings", "सेटिंग लागू करें")

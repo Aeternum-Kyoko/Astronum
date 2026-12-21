@@ -1,4 +1,5 @@
 "use client";
+import {HOUSE_POLYGONS,HOUSE_BOXES,polygonPoints} from "@/lib/chartGeometry"
 import { houseReadings } from "@/lib/astrology/houseReadings";
 import { researchHindi } from "@/lib/i18n/researchHindi";
 import { useMemo, useState } from "react";
@@ -49,6 +50,9 @@ export function ShadbalaWorkspace({ chart }: Props) {
   const diagnosis = useMemo(() => planetDiagnosis(chart), [chart]);
   return (
     <Research kind="shadbala">
+      <details className="desk-extra"><summary>{L("Compare planets and houses","ग्रह और भाव बल तुलना")}</summary>
+      <div className="power-grid"><section><b>{L("Shadbala · % of minimum","षड्बल · न्यूनतम का प्रतिशत")}</b>{ranked.map(p=>{const v=Math.round(100*p.rupas/p.requiredRupas);return <div key={p.planet}>{term(locale,p.planet)} <meter min={0} max={Math.max(150,...ranked.map(p=>Math.ceil(100*p.rupas/p.requiredRupas)))} value={v}/> {v}%</div>})}</section>
+      <section><b>{L("House score / 100","भाव बल / 100")}</b>{analyzeBhavaStrength(chart.ascendant.signIndex,chart.planets,chart.shadbala).map(h=><div key={h.house}>H{h.house}<meter max="100" value={h.score}/> {Math.round(h.score)}</div>)}</section></div></details>
       <Facts
         items={[
           {
@@ -285,6 +289,14 @@ export function AshtakavargaWorkspace({ chart }: Props) {
             },
           ]}
         />
+        <svg className="bindu-chart" viewBox="0 0 400 400" aria-label={locale==="hi"?"अष्टकवर्ग बिंदु":"Ashtakavarga points"}>
+        {order.map((index,i)=>{
+        const [x,y,u,v]=HOUSE_BOXES[i],value=values[index]
+        return <g key={i} role="button" tabIndex={0} aria-label={term(locale,SIGNS[index])+" · "+value} aria-pressed={sign===index} onClick={()=>setSign(index)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();setSign(index)}}}>
+        <polygon points={polygonPoints(HOUSE_POLYGONS[i])} fill={sign===index?"#f2c883":"#49a38d"} fillOpacity={sign===index?1:.1+.64*value/Math.max(...values,1)} stroke="#cdad75"/>
+        <text x={(x+u)/2} y={(y+v)/2-5} fill={sign===index?"#112722":"white"} textAnchor="middle" fontSize="13">{index+1}</text>
+        <text x={(x+u)/2} y={(y+v)/2+17} fill={sign===index?"#112722":"#ffdfa1"} textAnchor="middle" fontWeight="bold" fontSize="21">{value}</text></g>})}</svg>
+        <p className="text-center">{locale==="hi"?"ऊपर राशि क्रमांक · नीचे बिंदु":"Sign number above · bindus below"} · {term(locale,SIGNS[sign])} {values[sign]}</p>
         <div className="research-calendar">
           {order.map((i) => (
             <button

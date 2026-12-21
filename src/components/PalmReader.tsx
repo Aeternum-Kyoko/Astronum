@@ -2,6 +2,7 @@
 
 import "./palm-reader.css";
 import "./hasta.css";
+import PalmImaging from "./PalmImaging";
 import { PalmArchive, type Pin } from "./PalmArchive";
 import { usePalmDesk } from "./PalmDesk";
 import { corrected, type Edits } from "@/lib/palmistry/explorer";
@@ -719,6 +720,7 @@ export default function PalmReader({ locale = "en" }: { locale?: Locale }) {
         </p>
       )}
 
+      {phase === "idle" && <PalmImaging hi={locale==="hi"}/>}
       {phase === "idle" && (
         <PalmArchive hi={locale === "hi"} pin={pin} onPin={setPin} />
       )}
@@ -971,6 +973,7 @@ function PalmResult({
           ref={figure}
           className="card-edge overflow-hidden rounded-3xl md:sticky md:top-24"
         >
+          <PalmImaging hi={hi} photo={shot.pixels}/>
           <div className="hasta-viewport">
             <div className="relative" style={{ width: desk.zoom * 100 + "%" }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a local data URL from the camera */}

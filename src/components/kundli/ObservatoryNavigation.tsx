@@ -224,7 +224,9 @@ export default function ObservatoryNavigation({
     setPrevious(tab);
     setExpanded(active?.slug ?? "summary");
   }
+  const [recent,remember]=useDeviceStore<string[]>("kundli-recent-tools",[])
   function visit(slug: string) {
+    remember([slug,...recent.filter(v=>v!==slug)].slice(0,5))
     library.current?.close();
     setQuery("");
     go(slug);
@@ -326,6 +328,7 @@ export default function ObservatoryNavigation({
           }
           aria-label={title}
         />
+        {!needle&&recent.length>0&&<details className="tree-pinned"><summary>{hi?"हाल के उपकरण":"Recent tools"}</summary>{recent.map(id=>KUNDLI_SECTIONS.find(x=>x.slug===id)).map(s=>s?tool(s):null)}</details>}
         {!needle && pinnedTools.length > 0 && (
           <section className="tree-pinned">
             <strong>{hi ? "पिन किए गए" : "Pinned"}</strong>

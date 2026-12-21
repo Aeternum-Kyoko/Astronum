@@ -17,6 +17,8 @@ import { currentTransits, type CurrentTransit } from "@/lib/astrology/transits";
 import { VARGA_KEYS, type VargaKey } from "@/lib/astrology/constants";
 import type { ReadingEvidence } from "@/lib/astrology/readingEvidence";
 
+import PlanetInspector from "./PlanetInspector";
+import { periodsAt } from "@/lib/astrology/dashaTree";
 import type { AspectMethod } from "@/lib/astrology/aspectMethod";
 
 interface AnalysisState {
@@ -34,6 +36,7 @@ interface AnalysisState {
   selected: ChartPick | null;
 }
 interface Analysis extends AnalysisState {
+  mahaLord?: string;
   inspector: { open: boolean; side: "primary" | "secondary" };
   setInspector: (value: {
     open: boolean;
@@ -273,6 +276,7 @@ export function AnalysisProvider({
   return (
     <Context.Provider
       value={{
+        mahaLord:periodsAt(chart.dashas,at,1)[0]?.lord,
         ...state,ayanamsa:chart.ayanamsaId??"lahiri",
         live,
         inspector,
@@ -288,6 +292,7 @@ export function AnalysisProvider({
       }}
     >
       {children}
+      <PlanetInspector chart={chart}/>
     </Context.Provider>
   );
 }

@@ -1,4 +1,6 @@
 "use client";
+import {useDeviceStore} from "@/lib/useDeviceStore"
+import {nakshatraLord} from "@/lib/astrology/dasha";
 import { useRef, useState } from "react";
 import { DateTime } from "luxon";
 import type { KundaliChart } from "@/lib/astrology/types";
@@ -22,9 +24,18 @@ import { ChartStyleButtons } from "./ChartPicker";
 
 export function StudioIdentity({chart}:{chart:KundaliChart}) {
  const locale=useLocale(),hi=locale==="hi",moon=chart.planets.find(p=>p.planet==="Moon")!,sun=chart.planets.find(p=>p.planet==="Sun")!;
- const panchang=computeBirthPanchang(sun.siderealLongitude,moon.siderealLongitude),avakahada=computeAvakahada(moon);
- const facts=[[hi?"लग्न":"Ascendant",term(locale,chart.ascendant.sign)],[hi?"चंद्र":"Moon",term(locale,moon.sign)],[hi?"निरयन सूर्य":"Sidereal Sun",term(locale,sun.sign)],[hi?"नक्षत्र":"Nakshatra",`${term(locale,moon.nakshatra)} · ${moon.pada}`],[hi?"मूलांक":"Mulank",String(moolank(chart.input.date))],[hi?"भाग्यांक":"Bhagyank",String(bhagyank(chart.input.date))]];
- return <section className="studio-identity"><div className="studio-person"><div className="studio-monogram" aria-hidden="true">{chart.input.name.trim().slice(0,1).toLocaleUpperCase()}</div><div><span>{hi?"आपकी व्यक्तिगत कुंडली":"Janma Kundli"}</span><h1>{chart.input.name}</h1><p>{chart.input.date} · {chart.input.time} · {chart.input.place}</p></div></div><div className="studio-identity-facts">{facts.slice(0,4).map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>{chart.input.timeAccuracy==="approximate"&&<span className="studio-reliability">{hi?"अनुमानित जन्म समय":"Approximate birth time"}</span>}<details className="studio-birth-record"><summary>{hi?"जन्म रिकॉर्ड और पंचांग":"Your birth record & Panchang"}</summary><dl>{[...facts.slice(4),["UTC instant",chart.utcDate],["Coordinates",`${chart.input.latitude}°, ${chart.input.longitude}°`],["Timezone",chart.input.timezone],["Birth weekday",DateTime.fromISO(chart.utcDate).setZone(chart.input.timezone).toFormat("cccc")],["Tithi",`${panchang.paksha} ${panchang.tithi}`],["Nitya Yoga",panchang.yoga],["Karana",panchang.karana],["Moon / Star lord",`${avakahada.signLord} / ${avakahada.nakshatraLord}`],["Gana / Nadi",`${avakahada.gana} / ${avakahada.nadi}`],["Yoni / Varna",`${avakahada.yoni} / ${avakahada.varna}`],["Ayanamsa",`${chart.ayanamsa.toFixed(5)}° ${chart.ayanamsaId??"lahiri"}`],["Ascendant degree",skyDegreeText(chart.ascendant.siderealLongitude)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details></section>;
+ const record=useRef<HTMLDialogElement>(null)
+ const title=hi?"जन्म विवरण और पंचांग":"Birth details & Panchang"
+ const facts=[[hi?"लग्न":"Ascendant",term(locale,chart.ascendant.sign)],[hi?"चंद्र":"Moon",term(locale,moon.sign)],[hi?"निरयन सूर्य":"Sidereal Sun",term(locale,sun.sign)],[hi?"नक्षत्र":"Nakshatra",`${term(locale,moon.nakshatra)} · ${term(locale,nakshatraLord(moon.nakshatraIndex))} · ${moon.pada}`],[hi?"मूलांक":"Mulank",String(moolank(chart.input.date))],[hi?"भाग्यांक":"Bhagyank",String(bhagyank(chart.input.date))]];
+ return <section className="studio-identity"><div className="studio-person"><div className="studio-monogram" aria-hidden="true">{chart.input.name.trim().slice(0,1).toLocaleUpperCase()}</div><div><span>{hi?"आपकी व्यक्तिगत कुंडली":"Janma Kundli"}</span><h1>{chart.input.name}</h1><p>{chart.input.date} · {chart.input.time} · {chart.input.place}</p></div></div><div className="studio-identity-facts">{facts.slice(0,4).map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>{chart.input.timeAccuracy==="approximate"&&<span className="studio-reliability">{hi?"अनुमानित जन्म समय":"Approximate birth time"}</span>}
+ <button className="birth-record-open" type="button" aria-haspopup="dialog" onClick={()=>record.current?.showModal()}>{title}<span aria-hidden="true">↗</span></button>
+ <dialog ref={record} className="birth-sheet" aria-label={title} onClick={e=>{if(e.target===e.currentTarget)record.current?.close()}}>
+   <div>
+    <header><div><small>{title}</small><h2>{chart.input.name}</h2><p>{chart.input.date} · {chart.input.time} {chart.input.timeAccuracy==="approximate"&&(hi?"(अनुमानित)":"(approximate)")} · {chart.input.place}</p></div>
+    <button autoFocus type="button" aria-label={hi?"बंद करें":"Close"} onClick={()=>record.current?.close()}>×</button></header>
+    <BirthAlmanac chart={chart} expanded/>
+   </div>
+ </dialog></section>;
 }
 
 export function StudioSectionStats({chart,section}:{chart:KundaliChart;section:string}) {
@@ -42,9 +53,10 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
  const a=useAnalysis()!,locale=useLocale(),hi=locale==="hi";
 
  const inspector = useRef<HTMLElement>(null);
+ const [size,setSize]=useDeviceStore("kundli-chart-size",100)
  const [overviewLens,setOverviewLens]=useState<VargaKey|"transit">("D1");
  const second=a.secondary==="transit"||a.secondary==="D1"?"D9":a.secondary;
- const [showTransit,setShowTransit]=useState(false);
+ const [showTransit,setShowTransit]=useDeviceStore("kundli-transit-card",false);
  const [showOverlay,setShowOverlay]=useState(false);
 
  const lens=transitOnly?"transit":overview?(overviewLens==="transit"?showTransit?"transit":"D1":overviewLens==="D1"?"D1":second):a.primary;
@@ -54,7 +66,7 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
  const [observedMode,setObservedMode]=useState(mode);
  if(observedMode!==mode){setObservedMode(mode);setAspects(null);}
  const selectedDetail=lens==="transit"?null:inspectChart(chart,lens,pick,a.at,a.aspectMethod);
- function choose(p:InspectionPick,key:VargaKey|"transit"){setPick(p);if(aspects===null)setAspects(true);if(overview)setOverviewLens(key);a.update({selected:p});}
+ function choose(p:InspectionPick,key:VargaKey|"transit"){setPick(p);setAspects(true);window.dispatchEvent(new CustomEvent("inspect-graha",{detail:p.kind==="planet"?{planet:p.planet,key}:null}));if(overview)setOverviewLens(key);a.update({selected:p});}
  const cards:(VargaKey|"transit")[]=transitOnly?["transit"]:overview?showTransit?["D1",second,"transit"]:["D1",second]:[a.primary];
  const transitPoints=a.transits.map(p=>({...p,house:p.houseFromLagna,degreeInSign:p.degree,retrograde:p.retrograde}));
  const transitHouse=pick.kind==="house"?pick.house:transitPoints.find(p=>p.planet===pick.planet)?.house??1;
@@ -65,7 +77,7 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
   const overlay=overview&&key==="D1"&&showTransit&&showOverlay;
   const plotted=overlay?[...chart.planets.map(p=>({...p,layer:"natal" as const})),...transitPoints.map(p=>({...p,layer:"transit" as const}))]:points;
   const focused=active||(overlay&&lens==="transit");
-  const chartView=<KundliChart ascendantSignIndex={key==="transit"||key==="D1"?chart.ascendant.signIndex:division!.ascendant.signIndex} planets={plotted} style={a.style} showLegend={false} onPick={p=>{if(p.kind==="house")choose(p,key);else if(chart.planets.some(n=>n.planet===p.planet))choose({kind:"planet",planet:p.planet as PlanetName},p.layer==="transit"?"transit":key);}} selected={focused?(overlay&&pick.kind==="planet"?{...pick,layer:lens==="transit"?"transit":"natal"}:pick):null} relationships={linesVisible&&focused?(selectedDetail?chartRelationships(selectedDetail):transitRelations):undefined} ariaLabel={`${key} interactive chart. Select a planet or house.`}/>;
+  const chartView=<KundliChart chartKey={key} ascendantSignIndex={key==="transit"||key==="D1"?chart.ascendant.signIndex:division!.ascendant.signIndex} planets={plotted} style={a.style} showLegend={false} onPick={p=>{if(p.kind==="house")choose(p,key);else if(chart.planets.some(n=>n.planet===p.planet))choose({kind:"planet",planet:p.planet as PlanetName},p.layer==="transit"?"transit":key);}} selected={focused?(overlay&&pick.kind==="planet"?{...pick,layer:lens==="transit"?"transit":"natal"}:pick):null} relationships={linesVisible&&focused?(selectedDetail?chartRelationships(selectedDetail):transitRelations):undefined} ariaLabel={`${key} interactive chart. Select a planet or house.`}/>;
   return <article data-active={active} className={`studio-chart-card ${key==="transit"?"studio-transit-card":""}`} key={key}><header><div><span>{hi?(key==="transit"?"जन्म भावों पर गोचर":key==="D1"?"जन्म कुंडली":"वर्ग कुंडली"):key==="transit"?"Moving sky / natal houses":key==="D1"?"Your foundation":"Divisional chart"}</span><h3>{key==="transit"?(hi?"गोचर":"Transits"):`${key} · ${vargaInfo(key,locale).title}`}</h3></div><select className="planet-picker" aria-label={(hi?"ग्रह चुनें":"Select planet")+" · "+key}
     value={active&&pick.kind==="planet"?pick.planet:""}
     onChange={event=>choose({kind:"planet",planet:event.target.value as PlanetName},key)}>
@@ -90,12 +102,13 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
   {overview && focused && lens==="transit" && <button type="button" className="placement-jump" onClick={()=>inspector.current?.focus()}><strong>{pick.kind==="planet"?term(locale,pick.planet):hi?"गोचर":"Transit"} · H{transitHouse}</strong><span>{hi?"गोचर पढ़ें":"Read transit"} ↓</span></button>}
   <p className="studio-chart-note">{hi?(key==="transit"?a.date+" · "+a.time+" · भाव जन्म लग्न से":key==="D1"?"लग्न "+skyDegreeText(chart.ascendant.siderealLongitude)+" · राशि आधारित भाव":"भावों की गणना चुने हुए वर्ग के लग्न से होती है।"):key==="transit"?`${a.date} ${a.time} · ${a.zone}. Houses counted from natal Lagna.`:key==="D1"?`Lagna ${skyDegreeText(chart.ascendant.siderealLongitude)} · whole-sign houses`:"Divisional houses use the selected chart’s ascendant."}</p></article>;
  };
- return <section className={`studio-chart-workspace ${overview?"is-overview":""}`}><div className="studio-chart-toolbar"><div><h2>{overview?(hi?"कुंडली तुलना":"Chart comparison"):(hi?"कुंडली अध्ययन":"Chart studio")}</h2>{mode==="user"&&<p>{hi?(a.aspectMethod==="jaimini"?"जैमिनी · राशि दृष्टि देखने के लिए ग्रह चुनें।":"पाराशरी · दृष्टि देखने के लिए ग्रह चुनें।"):a.aspectMethod==="jaimini"?"Jaimini · Select a planet to see where its sign casts aspects.":"Parashari · Select a planet to see its aspects."}</p>}</div><div><button type="button" aria-pressed={linesVisible} onClick={()=>setAspects(!linesVisible)}>{hi?(linesVisible?"दृष्टि रेखाएँ चालू":"दृष्टि रेखाएँ बंद"):"Aspect lines "+(linesVisible?"on":"off")}</button><ChartStyleButtons value={a.style} onChange={style=>a.update({style})}/></div></div>{overview&&<div className="desk-controls">
+ return <section style={{"--desk-size":size+"%"} as React.CSSProperties} className={`studio-chart-workspace ${overview?"is-overview":""}`}><div className="studio-chart-toolbar"><div><h2>{overview?(hi?"कुंडली तुलना":"Chart comparison"):(hi?"कुंडली अध्ययन":"Chart studio")}</h2>{mode==="user"&&<p>{hi?(a.aspectMethod==="jaimini"?"जैमिनी · राशि दृष्टि देखने के लिए ग्रह चुनें।":"पाराशरी · दृष्टि देखने के लिए ग्रह चुनें।"):a.aspectMethod==="jaimini"?"Jaimini · Select a planet to see where its sign casts aspects.":"Parashari · Select a planet to see its aspects."}</p>}</div><div><button type="button" aria-pressed={linesVisible} onClick={()=>setAspects(!linesVisible)}>{hi?(linesVisible?"दृष्टि रेखाएँ चालू":"दृष्टि रेखाएँ बंद"):"Aspect lines "+(linesVisible?"on":"off")}</button><ChartStyleButtons value={a.style} onChange={style=>a.update({style})}/></div></div>{overview&&<div className="desk-controls">
    <label>{hi?"दूसरी कुंडली":"Compare D1 with"}
      <select value={second} onChange={e=>{const secondary=e.target.value as VargaKey;a.update({secondary});setOverviewLens(secondary);}}>
        {VARGA_KEYS.filter(k=>k!=="D1").map(k=><option key={k} value={k}>{k} · {vargaInfo(k,locale).title}</option>)}
      </select>
    </label>
+   <label>{hi?"आकार":"Chart size"} <input type="range" min="60" max="100" step="5" value={size} onChange={e=>setSize(+e.target.value)}/> {size}%</label>
    <label className="desk-toggle">
      <input type="checkbox" checked={showTransit} onChange={event=>{
        setShowTransit(event.target.checked);
@@ -115,7 +128,7 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
  <ChartSelectionReading chart={chart} lens={lens} pick={pick} mode={mode} id="studio-selection-reading"/>
  <details className="guide-evidence">
    <summary>{hi?"ग्रह दृष्टि और गणना":"Explore aspects & calculation details"}</summary>
-   {selectedDetail&&<><dl className="studio-inspector-facts"><div><dt>House</dt><dd>{selectedDetail.house}</dd></div><div><dt>Sign</dt><dd>{selectedDetail.sign}</dd></div><div><dt>House lord</dt><dd>{selectedDetail.lord}</dd></div><div><dt>Ruler in house</dt><dd>{selectedDetail.lordPlacement.house}</dd></div>{selectedDetail.natal&&<><div><dt>Dignity in {lens}</dt><dd>{selectedDetail.planet?.dignity??"Not available"}</dd></div><div><dt>Rules houses</dt><dd>{selectedDetail.planetReading?.rules.join(", ")||"—"}</dd></div><div><dt>Natal Shadbala</dt><dd>{(()=>{const b=chart.shadbala.find(p=>p.planet===selectedDetail.natal?.planet);return b?`${b.rupas.toFixed(2)} / ${b.requiredRupas} rupas (partial)`:"Not defined for nodes";})()}</dd></div><div><dt>Natal longitude</dt><dd>{selectedDetail.natal.siderealLongitude.toFixed(5)}°</dd></div><div><dt>Natal mansion</dt><dd>{selectedDetail.natal.nakshatra} / {selectedDetail.natal.pada}</dd></div></>}</dl><div className="studio-aspect-links"><span>Aspects received</span>{selectedDetail.incoming.length?selectedDetail.incoming.map(p=><button key={p.planet} type="button" onClick={()=>choose({kind:"planet",planet:p.planet},lens)}>{p.planet} · H{p.house} ↗</button>):<small>No contacts under selected rules</small>}<span>Aspects sent to houses</span>{selectedDetail.outgoing.map(h=><button key={h} type="button" onClick={()=>choose({kind:"house",house:h},lens)}>House {h} ↗</button>)}<span>House occupants</span>{selectedDetail.occupants.map(p=><button key={p.planet} type="button" onClick={()=>choose({kind:"planet",planet:p.planet},lens)}>{p.planet} ↗</button>)}</div></>}
+   {selectedDetail&&<><dl className="studio-inspector-facts"><div><dt>House</dt><dd>{selectedDetail.house}</dd></div><div><dt>Sign</dt><dd>{selectedDetail.sign}</dd></div><div><dt>House lord</dt><dd>{selectedDetail.lord}</dd></div><div><dt>Ruler in house</dt><dd>{selectedDetail.lordPlacement.house}</dd></div>{selectedDetail.natal&&<><div><dt>Dignity in {lens}</dt><dd>{selectedDetail.planet?.dignity??"Not available"}</dd></div><div><dt>Rules houses</dt><dd>{selectedDetail.planetReading?.rules.join(", ")||"—"}</dd></div><div><dt>Natal Shadbala</dt><dd>{(()=>{const b=chart.shadbala.find(p=>p.planet===selectedDetail.natal?.planet);return b?`${b.rupas.toFixed(2)} / ${b.requiredRupas} rupas (partial)`:"Not defined for nodes";})()}</dd></div><div><dt>Natal longitude</dt><dd>{selectedDetail.natal.siderealLongitude.toFixed(5)}°</dd></div><div><dt>Natal mansion</dt><dd>{selectedDetail.natal.nakshatra} · {nakshatraLord(selectedDetail.natal.nakshatraIndex)} / {selectedDetail.natal.pada}</dd></div></>}</dl><div className="studio-aspect-links"><span>Aspects received</span>{selectedDetail.incoming.length?selectedDetail.incoming.map(p=><button key={p.planet} type="button" onClick={()=>choose({kind:"planet",planet:p.planet},lens)}>{p.planet} · H{p.house} ↗</button>):<small>No contacts under selected rules</small>}<span>Aspects sent to houses</span>{selectedDetail.outgoing.map(h=><button key={h} type="button" onClick={()=>choose({kind:"house",house:h},lens)}>House {h} ↗</button>)}<span>House occupants</span>{selectedDetail.occupants.map(p=><button key={p.planet} type="button" onClick={()=>choose({kind:"planet",planet:p.planet},lens)}>{p.planet} ↗</button>)}</div></>}
  <p className="studio-method-note">{a.aspectMethod==="jaimini"?"Jaimini sign aspects use the movable, fixed and dual signs.":"Parashari planetary aspects use whole signs. Rahu and Ketu use the seventh aspect."} Natal strength is not recomputed for each division.</p>
  </details></aside></div></div>
  {mode==="astrologer"&&<StudioAspectMatrix chart={chart} lens={lens} onPick={p=>choose(p,lens)}/>}
@@ -154,7 +167,7 @@ export function StudioEvidenceBoard({chart,go,topic}:{chart:KundaliChart;go:(s:s
 }
 
 
-function BirthAlmanac({chart}:{chart:KundaliChart}) {
+function BirthAlmanac({chart,expanded=false}:{chart:KundaliChart;expanded?:boolean}) {
  const locale=useLocale(), hi=locale==="hi";
  const {input,ascendant}=chart;
  const moon=chart.planets.find(p=>p.planet==="Moon")!;
@@ -165,26 +178,35 @@ function BirthAlmanac({chart}:{chart:KundaliChart}) {
  const facts=[
    [hi?"वार":"Weekday",birth.toFormat("cccc")],
    [hi?"तिथि":"Tithi",term(locale,pan.paksha)+" "+term(locale,pan.tithi)],
-   [hi?"नक्षत्र":"Nakshatra",term(locale,moon.nakshatra)+" · "+moon.pada],
+   [hi?"नक्षत्र":"Nakshatra",term(locale,moon.nakshatra)+" · "+moon.pada+" · "+term(locale,av.nakshatraLord)],
    [hi?"योग":"Nitya yoga",term(locale,pan.yoga)],
    [hi?"करण":"Karana",term(locale,pan.karana)],
  ];
- const details=[
+ const positions=[
    [hi?"लग्न":"Ascendant",term(locale,ascendant.sign)+" "+skyDegreeText(ascendant.siderealLongitude)],
    [hi?"चंद्र":"Moon",term(locale,moon.sign)],[hi?"सूर्य":"Sun",term(locale,sun.sign)],
    [hi?"राशि स्वामी":"Moon sign lord",term(locale,av.signLord)],
-   [hi?"नक्षत्र स्वामी":"Star lord",term(locale,av.nakshatraLord)],
+
+ ];
+ const calculations=[
    [hi?"समय क्षेत्र":"Time zone",input.timezone],
    [hi?"निर्देशांक":"Coordinates",input.latitude+"°, "+input.longitude+"°"],
    ["UTC",chart.utcDate],[hi?"अयनांश":(chart.ayanamsaId??"lahiri")+" ayanamsa",chart.ayanamsa.toFixed(5)+"°"],
-   [hi?"गण / नाड़ी":"Gana / Nadi",av.gana+" / "+av.nadi],
-   [hi?"योनि / वर्ण":"Yoni / Varna",av.yoni+" / "+av.varna],
+ ];
+ const attributes=[
+   [hi?"गण / नाड़ी":"Gana / Nadi",term(locale,av.gana)+" / "+term(locale,av.nadi)],
+   [hi?"योनि / वर्ण":"Yoni / Varna",term(locale,av.yoni)+" / "+term(locale,av.varna)],
    [hi?"मूलांक / भाग्यांक":"Mulank / Bhagyank",moolank(input.date)+" / "+bhagyank(input.date)]
  ];
  const list=(items:string[][])=><dl>{items.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+ if(expanded)return <div className="birth-sheet-body">
+ <h3>{hi?"जन्म पंचांग":"Birth Panchang"}</h3>{list(facts)}
+ <h3>{hi?"लग्न और जन्म संकेत":"Ascendant & birth attributes"}</h3>{list([...positions,...attributes])}
+ <h3>{hi?"गणना का आधार":"Calculation details"}</h3>{list(calculations)}
+ </div>
  return <section className="birth-almanac">
    <h3>{hi?"जन्म पंचांग":"Birth Panchang"}</h3>{list(facts)}
-   <details><summary>{hi?"जन्म विवरण और अवकहड़ा":"Birth data & Avakahada"}</summary>{list(details)}</details>
+   <details><summary>{hi?"जन्म विवरण और अवकहड़ा":"Birth data & Avakahada"}</summary>{list([...positions,...calculations,...attributes])}</details>
  </section>;
 }
 

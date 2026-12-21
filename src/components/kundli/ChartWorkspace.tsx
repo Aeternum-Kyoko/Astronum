@@ -203,6 +203,7 @@ export default function ChartWorkspace({
   const [view, setView] = useState<"birth" | "relative" | "sky">("relative");
   const slow = ["Mars", "Jupiter", "Saturn", "Rahu", "Ketu"];
   function inspectTransit(origin: typeof view, pick: typeof a.selected) {
+    if(pick)setTransitLines(true);
     setView(origin);
     a.setFocusedEvidence(null);
     a.update({
@@ -518,7 +519,7 @@ export default function ChartWorkspace({
               style={a.style}
               selected={a.selected}
               relationships={transitLinks(chart.ascendant.signIndex)}
-              onPick={(pick) => inspectTransit("relative", pick)}
+              chartKey="transit" onPick={(pick) => inspectTransit("relative", pick)}
               ariaLabel={L(
                 "Transits counted from birth ascendant",
                 "जन्म लग्न से गोचर",
@@ -549,7 +550,7 @@ export default function ChartWorkspace({
               style={a.style}
               selected={a.selected}
               relationships={transitLinks(sky.ascendantSignIndex)}
-              onPick={(pick) => inspectTransit("sky", pick)}
+              chartKey="transit" onPick={(pick) => inspectTransit("sky", pick)}
               ariaLabel={L("Transit-only sky chart", "केवल गोचर आकाश कुंडली")}
             />
           </section>
@@ -629,7 +630,6 @@ export default function ChartWorkspace({
             {(
               [
                 ["lagna", L("Lagna", "लग्न")],
-                ["moon", L("Moon", "चंद्र")],
                 ["chalit", L("Bhava Chalit", "भाव चलित")],
                 ["lalkitab", L("Lal Kitab", "लाल किताब")],
               ] as const
@@ -787,6 +787,8 @@ export default function ChartWorkspace({
                 : L("natal", "जन्म")}
           </h3>
           <KundliChart
+            chartKey={primary}
+            fixedReference={primary==="D1"&&a.reference!=="lagna"}
             ascendantSignIndex={referenceSign}
             planets={left}
             style={a.style}
@@ -811,6 +813,7 @@ export default function ChartWorkspace({
                 : `${a.secondary} · ${vargaInfo(a.secondary, locale).title}`}
             </h3>
             <KundliChart
+              chartKey={a.secondary}
               ascendantSignIndex={
                 a.secondary === "transit" || a.secondary === "D1"
                   ? chart.ascendant.signIndex
