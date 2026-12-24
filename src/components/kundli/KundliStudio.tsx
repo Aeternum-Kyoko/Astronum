@@ -6,6 +6,7 @@ import { DateTime } from "luxon";
 import type { KundaliChart } from "@/lib/astrology/types";
 import { VARGA_KEYS, type VargaKey, type PlanetName, SIGN_LORDS } from "@/lib/astrology/constants";
 import { aspectDistances } from "@/lib/astrology/aspectMethod";
+import ComparisonPicker from "./ComparisonPicker";
 import DashaDesk from "./DashaDesk";
 import { computeBirthPanchang, computeAvakahada } from "@/lib/astrology/birthDetails";
 import { moolank, bhagyank } from "@/lib/numerology";
@@ -106,11 +107,7 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
   <p className="studio-chart-note">{hi?(key==="transit"?a.date+" · "+a.time+" · भाव जन्म लग्न से":key==="D1"?"लग्न "+skyDegreeText(chart.ascendant.siderealLongitude)+" · राशि आधारित भाव":"भावों की गणना चुने हुए वर्ग के लग्न से होती है।"):key==="transit"?`${a.date} ${a.time} · ${a.zone}. Houses counted from natal Lagna.`:key==="D1"?`Lagna ${skyDegreeText(chart.ascendant.siderealLongitude)} · whole-sign houses`:"Divisional houses use the selected chart’s ascendant."}</p></article>;
  };
  return <section style={{"--desk-size":size+"%"} as React.CSSProperties} className={`studio-chart-workspace ${overview?"is-overview":""}`}><div className="studio-chart-toolbar"><div><h2>{overview?(hi?"कुंडली तुलना":"Chart comparison"):(hi?"कुंडली अध्ययन":"Chart studio")}</h2>{mode==="user"&&<p>{hi?(a.aspectMethod==="jaimini"?"जैमिनी · राशि दृष्टि देखने के लिए ग्रह चुनें।":"पाराशरी · दृष्टि देखने के लिए ग्रह चुनें।"):a.aspectMethod==="jaimini"?"Jaimini · Select a planet to see where its sign casts aspects.":"Parashari · Select a planet to see its aspects."}</p>}</div><div><button type="button" aria-pressed={linesVisible} onClick={()=>setAspects(!linesVisible)}>{hi?(linesVisible?"दृष्टि रेखाएँ चालू":"दृष्टि रेखाएँ बंद"):"Aspect lines "+(linesVisible?"on":"off")}</button><ChartStyleButtons value={a.style} onChange={style=>a.update({style})}/></div></div>{overview&&<div className="desk-controls">
-   <label>{hi?"दूसरी कुंडली":"Compare D1 with"}
-     <select value={second} onChange={e=>{const secondary=e.target.value as VargaKey;a.update({secondary});setOverviewLens(secondary);}}>
-       {VARGA_KEYS.filter(k=>k!=="D1").map(k=><option key={k} value={k}>{k} · {vargaInfo(k,locale).title}</option>)}
-     </select>
-   </label>
+   <ComparisonPicker value={second} onChoose={secondary=>{a.update({secondary});setOverviewLens(secondary);}}/>
    <label>{hi?"आकार":"Chart size"} <input type="range" min="60" max="100" step="5" value={size} onChange={e=>setSize(+e.target.value)}/> {size}%</label>
    <label className="desk-toggle">
      <input type="checkbox" checked={showTransit} onChange={event=>{

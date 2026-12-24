@@ -23,6 +23,7 @@ const notify = () => listeners.forEach((l) => l());
 export default function AppChrome() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
+      if (!e.isTrusted) return;
       const kind = e.target instanceof Element ? hapticFor(e.target) : null;
       if (kind) haptic(kind);
     };

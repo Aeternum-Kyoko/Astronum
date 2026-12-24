@@ -33,7 +33,7 @@ const IOS_TICKS: Record<HapticKind, number[]> = {
 };
 
 const KEY = "astronum-haptics";
-let iosSwitch: HTMLLabelElement | null = null;
+let iosSwitch: HTMLInputElement | null = null;
 
 export function hapticsEnabled(): boolean {
   try {
@@ -58,14 +58,15 @@ function coarsePointer(): boolean {
 
 function iosTick() {
   if (!iosSwitch) {
-    iosSwitch = document.createElement("label");
+    // Clicking a wrapping label focuses the switch and dismisses Safari pickers.
+    // Direct activation does not transfer focus or need a label.
+    iosSwitch = document.createElement("input");
+    iosSwitch.type = "checkbox";
+    iosSwitch.setAttribute("switch", "");
     iosSwitch.setAttribute("aria-hidden", "true");
+    iosSwitch.dataset.haptic = "none";
+    iosSwitch.tabIndex = -1;
     iosSwitch.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.setAttribute("switch", "");
-    input.tabIndex = -1;
-    iosSwitch.appendChild(input);
     document.body.appendChild(iosSwitch);
   }
   iosSwitch.click();
@@ -89,13 +90,14 @@ export function haptic(kind: HapticKind = "light") {
  * An explicit `data-haptic="…"` wins, and `data-haptic="none"` silences.
  */
 export function hapticFor(target: Element): HapticKind | null {
+  if (target.closest("select,option,optgroup")) return null;
   const explicit = target.closest<HTMLElement>("[data-haptic]");
   if (explicit) {
     const v = explicit.dataset.haptic as HapticKind | "none";
     return v === "none" ? null : v || "selection";
   }
   if (target.closest("button[type=submit]")) return "medium";
-  if (target.closest("[aria-pressed], button[aria-current], [role=tab], [role=switch], [role=radio], input[type=checkbox], input[type=radio], [role=button], summary, select")) return "selection";
+  if (target.closest("[aria-pressed], button[aria-current], [role=tab], [role=switch], [role=radio], input[type=checkbox], input[type=radio], [role=button], summary")) return "selection";
   if (target.closest("nav[aria-label=Quick] a")) return "selection";
   return null;
 }

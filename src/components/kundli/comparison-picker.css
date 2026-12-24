@@ -1,0 +1,107 @@
+html:has(dialog.comparison-sheet[open]) {
+  overflow: hidden;
+}
+body .desk-controls button.comparison-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  height: auto;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 15px;
+  max-width: 100%;
+  border-radius: 12px;
+  touch-action: manipulation;
+}
+.comparison-trigger strong {
+  color: var(--studio-accent);
+  overflow-wrap: anywhere;
+}
+.comparison-trigger svg {
+  margin-left: auto;
+}
+body .desk-controls dialog.comparison-sheet {
+  width: min(100%, 32rem);
+  max-width: 100%;
+  margin: auto;
+  padding: 0;
+  background: var(--color-surface);
+  color: var(--color-cream);
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  box-shadow: 0 20px 70px #001b2044;
+}
+.comparison-sheet::backdrop {
+  background: #031618ab;
+}
+.comparison-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 19px;
+  padding: 10px 16px;
+}
+.comparison-options {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: min(66dvh, 32rem);
+  padding: 0 12px max(14px, env(safe-area-inset-bottom));
+  scroll-padding: 6px;
+}
+body .desk-controls dialog.comparison-sheet button {
+  min-height: 48px;
+  min-width: 46px;
+  height: auto;
+  font-size: 16px;
+  padding: 10px;
+  touch-action: manipulation;
+  border-radius: 12px;
+}
+body .desk-controls .comparison-heading button {
+  font-size: 24px;
+}
+body .desk-controls .comparison-options button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px 1fr 22px;
+  gap: 6px;
+  text-align: left;
+  align-items: center;
+  margin: 3px 0;
+  border-color: transparent;
+  color: var(--color-cream);
+}
+body
+  .desk-controls
+  .comparison-options
+  button:is([aria-pressed="true"], :focus-visible, :active) {
+  border-color: var(--studio-accent);
+  color: var(--studio-accent);
+  background: var(--color-surface-raised);
+}
+@media (max-width: 640px) {
+  body .desk-controls button.comparison-trigger {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3px 8px;
+  }
+  .comparison-trigger span {
+    font-size: 14px;
+    color: var(--color-muted);
+  }
+  .comparison-trigger strong {
+    grid-column: 1;
+    font-size: 17px;
+  }
+  .comparison-trigger svg {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  body .desk-controls dialog.comparison-sheet {
+    margin: auto auto 0;
+    border-radius: 22px 22px 0 0;
+  }
+}
