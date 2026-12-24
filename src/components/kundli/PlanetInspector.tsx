@@ -93,6 +93,7 @@ export default function PlanetInspector({
   const houses = chart.houseLords
     .filter((h) => h.lord === planet)
     .map((h) => "H" + h.house);
+  const nav = chart.divisionalCharts.D9?.planets.find(p=>p.planet===planet);
   const rows = [
     [
       "D1",
@@ -112,6 +113,7 @@ export default function PlanetInspector({
         " · " +
         n(nakshatraLord(natal.nakshatraIndex)),
     ],
+    [L("Vargottama · D1 / D9","वर्गोत्तम · D1 / D9"), nav ? (nav.signIndex===natal.signIndex?L("Yes","हाँ"):L("No","नहीं"))+" · "+n(natal.sign)+" → "+n(nav.sign) : "—"],
     [L("Rules in D1", "जन्म भाव स्वामित्व"), houses.join(", ")],
     [
       (moving ? L("Transit", "गोचर") : d.key) + " · " + L("Position", "स्थिति"),

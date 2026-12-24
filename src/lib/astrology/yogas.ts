@@ -1,3 +1,4 @@
+import { cancellations } from "./manualChecks";
 import type { Yoga } from "./types";
 import { detectClassicalYogas, CLASSICAL_YOGA_NAME_HI, type YogaPlanet } from "./yogasClassical";
 import { getDignity } from "./dignity";
@@ -120,28 +121,21 @@ export function detectYogas(planets: YogaPlanet[], ascendantSignIndex: number, l
     });
   }
 
-  // --- Neechabhanga Raja Yoga: a debilitated planet's debilitation is cancelled
-  // when the lord of its debilitation sign sits in a kendra from the Lagna or the Moon.
+  // Phaladeepika 7: test both sign lords from Lagna and Moon.
   {
-    const debilitated = planets.filter((p) => getDignity(p.planet, p.signIndex) === "Debilitated");
-    const cancelled = debilitated.filter((p) => {
-      const dispositor = byName.get(SIGN_LORDS[p.signIndex] as PlanetName);
-      if (!dispositor) return false;
-      const fromLagna = houseFromSignIndex(ascendantSignIndex, dispositor);
-      const fromMoon = moon ? houseFrom(moon, dispositor) : null;
-      return KENDRA_HOUSES.has(fromLagna) || (fromMoon !== null && KENDRA_HOUSES.has(fromMoon));
-    });
+    const debilitated = cancellations(planets, ascendantSignIndex);
+    const cancelled = debilitated.filter(p => p.hits.length);
     const present = cancelled.length > 0;
     yogas.push({
       name: "Neechabhanga Raja Yoga",
       present,
       description: present
         ? L(
-            `${cancelled.map((p) => p.planet).join(", ")} ${cancelled.length > 1 ? "are" : "is"} debilitated but the dispositor of that sign sits in a kendra from the Lagna or the Moon, classically cancelling the debilitation and turning it into a source of unexpected rise.`,
-            `${cancelled.map((p) => n(p.planet)).join(", ")} नीच के हैं, पर उस राशि का स्वामी लग्न या चंद्र से केंद्र में है — शास्त्रों के अनुसार इससे नीचत्व भंग होता है और यह अप्रत्याशित उन्नति का स्रोत बनता है।`
+            `${cancelled.map(p=>p.planet).join(", ")} meet the cancellation rule. The lord of the debilitation or exaltation sign is angular from the ascendant or Moon.`,
+            `${cancelled.map(p=>n(p.planet)).join(", ")} के लिए नीचभंग की शर्त पूरी है। नीच या उच्च राशि का स्वामी लग्न या चंद्र से केंद्र में है।`
           )
         : debilitated.length > 0
-          ? L("A planet is debilitated in this chart, but the cancellation condition (its dispositor in a kendra from the Lagna or Moon) is not met.", "इस कुंडली में एक ग्रह नीच का है, पर भंग की शर्त (उसकी राशि का स्वामी लग्न या चंद्र से केंद्र में) पूरी नहीं होती।")
+          ? L("Neither sign lord is angular from the ascendant or Moon.", "नीच और उच्च राशि के स्वामियों में कोई भी लग्न या चंद्र से केंद्र में नहीं है।")
           : L("No planet is debilitated in this chart, so there is nothing to cancel.", "इस कुंडली में कोई ग्रह नीच का नहीं है, इसलिए भंग का प्रश्न नहीं उठता।"),
     });
   }
