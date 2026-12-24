@@ -22,7 +22,10 @@ export function recordParams(input: BirthParams) {
       (old &&
         toBirthQuery(old) === toBirthQuery(input) &&
         current.get("record")) ||
-      crypto.randomUUID();
+      (crypto.randomUUID?.() ??
+        Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+          byte.toString(16).padStart(2, "0"),
+        ).join(""));
     sessionStorage.setItem("astronum-record:" + id, toBirthQuery(input));
     q.set("record", id);
   } catch {

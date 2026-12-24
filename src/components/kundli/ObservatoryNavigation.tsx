@@ -1,4 +1,5 @@
 "use client";
+import DeviceLibrary from "../DeviceLibrary";
 import { createPortal } from "react-dom";
 import { useDeviceStore } from "@/lib/useDeviceStore";
 import Link from "next/link";
@@ -472,6 +473,7 @@ export default function ObservatoryNavigation({
               ×
             </button>
           </header>
+          <DeviceLibrary hi={hi}/>
           {tree(true)}
           <button
             className="directory-site"

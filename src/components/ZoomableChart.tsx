@@ -16,12 +16,21 @@ const MAX = 3;
  * in or back out. Unzoomed, vertical page scrolling and taps on planets and
  * houses work as normal.
  */
-export default function ZoomableChart({ children }: { children: React.ReactNode }) {
+export default function ZoomableChart({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 });
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const gesture = useRef<{ dist: number; mid: { x: number; y: number }; start: View } | null>(null);
+  const gesture = useRef<{
+    dist: number;
+    mid: { x: number; y: number };
+    start: View;
+  } | null>(null);
   const pan = useRef<{ x: number; y: number; start: View } | null>(null);
+  const origin = useRef<{ x: number; y: number } | null>(null);
   const lastTap = useRef(0);
   const [dragging, setDragging] = useState(false);
 
@@ -31,7 +40,11 @@ export default function ZoomableChart({ children }: { children: React.ReactNode 
     const w = el.clientWidth;
     const h = el.clientHeight;
     const scale = Math.min(MAX, Math.max(1, v.scale));
-    return { scale, x: Math.min(0, Math.max(w - w * scale, v.x)), y: Math.min(0, Math.max(h - h * scale, v.y)) };
+    return {
+      scale,
+      x: Math.min(0, Math.max(w - w * scale, v.x)),
+      y: Math.min(0, Math.max(h - h * scale, v.y)),
+    };
   };
   const local = (e: { clientX: number; clientY: number }) => {
     const r = box.current!.getBoundingClientRect();
@@ -41,9 +54,14 @@ export default function ZoomableChart({ children }: { children: React.ReactNode 
   function onPointerDown(e: React.PointerEvent) {
     if (e.pointerType === "mouse") return;
     pointers.current.set(e.pointerId, local(e));
+    origin.current = pointers.current.size === 1 ? local(e) : null;
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
-      gesture.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, start: view };
+      gesture.current = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y),
+        mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+        start: view,
+      };
       pan.current = null;
       setDragging(true);
     } else if (view.scale > 1) {
@@ -54,16 +72,40 @@ export default function ZoomableChart({ children }: { children: React.ReactNode 
   function onPointerMove(e: React.PointerEvent) {
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, local(e));
+    const point = local(e);
+    if (
+      origin.current &&
+      Math.hypot(point.x - origin.current.x, point.y - origin.current.y) > 10
+    )
+      origin.current = null;
     if (gesture.current && pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
       const g = gesture.current;
-      const scale = Math.min(MAX, Math.max(1, g.start.scale * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist)));
+      const scale = Math.min(
+        MAX,
+        Math.max(
+          1,
+          g.start.scale * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist),
+        ),
+      );
       const k = scale / g.start.scale;
       // Keep the point between the fingers fixed while zooming.
-      setView(clamp({ scale, x: g.mid.x - (g.mid.x - g.start.x) * k, y: g.mid.y - (g.mid.y - g.start.y) * k }));
+      setView(
+        clamp({
+          scale,
+          x: g.mid.x - (g.mid.x - g.start.x) * k,
+          y: g.mid.y - (g.mid.y - g.start.y) * k,
+        }),
+      );
     } else if (pan.current) {
       const p = local(e);
-      setView(clamp({ ...pan.current.start, x: pan.current.start.x + p.x - pan.current.x, y: pan.current.start.y + p.y - pan.current.y }));
+      setView(
+        clamp({
+          ...pan.current.start,
+          x: pan.current.start.x + p.x - pan.current.x,
+          y: pan.current.start.y + p.y - pan.current.y,
+        }),
+      );
     }
   }
   function onPointerUp(e: React.PointerEvent) {
@@ -77,12 +119,28 @@ export default function ZoomableChart({ children }: { children: React.ReactNode 
       pan.current = null;
       setDragging(false);
     }
-    if (wasPinch || e.pointerType === "mouse") return;
+    if (
+      wasPinch ||
+      !origin.current ||
+      e.type === "pointercancel" ||
+      e.pointerType === "mouse" ||
+      (e.target as Element).closest("button,[role=button]")
+    ) {
+      lastTap.current = 0;
+      return;
+    }
     // Double-tap on the chart (not on a planet) zooms in there, or back out.
     const now = Date.now();
-    if (now - lastTap.current < 280 && !(e.target as Element).closest("[role=button]")) {
+    if (
+      now - lastTap.current < 280 &&
+      !(e.target as Element).closest("[role=button]")
+    ) {
       const p = local(e);
-      setView(view.scale > 1 ? { scale: 1, x: 0, y: 0 } : clamp({ scale: 2, x: p.x - p.x * 2, y: p.y - p.y * 2 }));
+      setView(
+        view.scale > 1
+          ? { scale: 1, x: 0, y: 0 }
+          : clamp({ scale: 2, x: p.x - p.x * 2, y: p.y - p.y * 2 }),
+      );
       haptic("light");
       lastTap.current = 0;
     } else lastTap.current = now;
@@ -101,10 +159,22 @@ export default function ZoomableChart({ children }: { children: React.ReactNode 
         onPointerCancel={onPointerUp}
         data-no-swipe={zoomed ? "" : undefined}
       >
-        <div style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`, transformOrigin: "0 0", transition: dragging ? "none" : "transform 180ms ease-out" }}>{children}</div>
+        <div
+          style={{
+            transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+            transformOrigin: "0 0",
+            transition: dragging ? "none" : "transform 180ms ease-out",
+          }}
+        >
+          {children}
+        </div>
       </div>
       {zoomed && (
-        <button type="button" onClick={() => setView({ scale: 1, x: 0, y: 0 })} className="glass absolute top-2 right-2 rounded-full px-3 py-1 text-xs font-semibold text-cream">
+        <button
+          type="button"
+          onClick={() => setView({ scale: 1, x: 0, y: 0 })}
+          className="glass absolute top-2 right-2 rounded-full px-3 py-1 text-xs font-semibold text-cream"
+        >
           Reset zoom
         </button>
       )}

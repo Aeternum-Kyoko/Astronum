@@ -13,7 +13,8 @@ import ProfileChips from "@/components/ProfileChips";
 import KundliCalculation from "@/components/kundli/KundliCalculation";
 import BirthEntry from "@/components/kundli/BirthEntry";
 import "@/components/kundli/studio.css";
-import { listCharts, loadChart, saveChart, type StoredChart } from "@/lib/offlineCharts";
+import DeviceLibrary from "./DeviceLibrary";
+import { libraryEntries, loadChart, saveChart, type ChartSummary } from "@/lib/offlineCharts";
 import { haptic } from "@/lib/haptics";
 import { useLocale, useT } from "@/lib/i18n/LocaleContext";
 import "@/components/kundli/entry.css";
@@ -60,12 +61,19 @@ export default function KundaliForm() {
   const generation = useRef(0);
   const failedSections = useRef(new Set<HeavySection>());
   const [sectionError, setSectionError] = useState<string | null>(null);
+  const savedGeneration=useRef(-1);
+  const [storageError,setStorageError]=useState(false);
   const [offlineFrom, setOfflineFrom] = useState<number | null>(null);
 
   // Keep the latest version (with any sections loaded since) on this device for offline use.
   useEffect(() => {
     if (chart && report && !offlineFrom) {
-      void saveChart(chart.input, chart, report);
+      if(localStorageAllowed()){
+        const current=generation.current;
+        void saveChart(chart.input, chart, report,savedGeneration.current===current).then(()=>{
+          if(generation.current===current){savedGeneration.current=current;setStorageError(false)}
+        },()=>{if(generation.current===current)setStorageError(true)});
+      }
       chartMemory.set(`${locale}:${chart.ayanamsaId??"lahiri"}:${toBirthQuery(chart.input)}`,{at:Date.now(),chart,report});
     }
   }, [chart, report, offlineFrom, locale]);
@@ -120,6 +128,7 @@ export default function KundaliForm() {
     setSelectedPlace({ displayName: params.place, latitude: params.latitude, longitude: params.longitude, timezone: params.timezone });
     pending.current.clear(); failedSections.current.clear(); setSectionError(null);
     setError(null);
+    setStorageError(false);
     setCalculationInput(params);
     setLoading(true);
     setChart(null);
@@ -157,7 +166,7 @@ export default function KundaliForm() {
     } catch (err) {
       if (controller.signal.aborted || generation.current !== epoch) return;
       // No connection: open the copy kept on this device, if there is one.
-      const stored = err instanceof TypeError ? await loadChart(params).catch(() => null) : null;
+      const stored = err instanceof TypeError ? await loadChart(params,ayanamsa).catch(() => null) : null;
       if (generation.current !== epoch) return;
       if (stored && (stored.chart.ayanamsaId??"lahiri")===ayanamsa) {
         setChart(stored.chart);
@@ -228,6 +237,7 @@ export default function KundaliForm() {
               setName={setName} setDate={setDate} setTime={setTime} setPlace={setSelectedPlace}
               setAccuracy={setTimeAccuracy} onGenerate={generate} error={error}>
               <ProfileChips label={locale==="hi"?"सहेजी गई कुंडली खोलें":"Open a saved chart"} onPick={(p) => openChart(p,locale==="hi",p.settings)} />
+              <DeviceLibrary hi={locale==="hi"} onPick={entry=>void generate(entry.input,entry.method)}>{locale==="hi"?"सहेजी गई कुंडली खोलें":"Open a saved Kundli"} ↗</DeviceLibrary>
               <RecentCharts onPick={(input,method) => void generate(input,method)} />
             </BirthEntry>
           </motion.div>
@@ -243,6 +253,7 @@ export default function KundaliForm() {
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
           >
+            {storageError && <p role="alert">{locale==="hi"?"इस डिवाइस पर कुंडली सहेज नहीं पाए।":"Could not save on this device. Check browser storage."}</p>}
             {offlineFrom && (
               <p role="status" className="mx-auto mt-6 max-w-2xl rounded-xl border border-gold/40 bg-gold/5 px-4 py-2.5 text-center text-sm text-cream">
                 {t("You're offline — showing the copy saved on this device on")} {new Date(offlineFrom).toLocaleString(locale === "hi" ? "hi-IN" : undefined)}.
@@ -260,12 +271,12 @@ export default function KundaliForm() {
 /** Kundlis opened on this device before — they open even offline. */
 function RecentCharts({ onPick }: { onPick: (input: BirthParams,method?:Ayanamsa) => void }) {
   const t = useT();
-  const [recent, setRecent] = useState<StoredChart[]>([]);
+  const [recent, setRecent] = useState<ChartSummary[]>([]);
   useEffect(() => {
     let alive = true;
-    void listCharts().then((list) => alive && setRecent(list));
+    const refresh=()=>void libraryEntries().then(list=>alive&&setRecent(list.slice(0,5))).catch(()=>{}); refresh(); window.addEventListener("charts-changed",refresh);
     return () => {
-      alive = false;
+      window.removeEventListener("charts-changed",refresh); alive = false;
     };
   }, []);
   if (!recent.length) return null;
@@ -275,8 +286,8 @@ function RecentCharts({ onPick }: { onPick: (input: BirthParams,method?:Ayanamsa
       <ul className="mt-2 flex flex-wrap justify-center gap-2">
         {recent.map((r) => (
           <li key={r.key}>
-            <button type="button" onClick={() => onPick(r.input,r.chart.ayanamsaId)} className="rounded-full border border-border px-4 py-2 text-sm text-cream hover:border-gold">
-              {r.input.name} <span className="text-xs text-muted">· {r.input.date} · {r.input.time} · {r.input.place} · {r.input.timeAccuracy==="approximate"?t("Approximate"):t("Recorded")} · {r.chart.ayanamsaId}</span>
+            <button type="button" onClick={() => onPick(r.input,r.method)} className="rounded-full border border-border px-4 py-2 text-sm text-cream hover:border-gold">
+              {r.input.name} <span className="text-xs text-muted">· {r.input.date} · {r.input.time} · {r.input.place} · {r.input.timeAccuracy==="approximate"?t("Approximate"):t("Recorded")} · {r.method}</span>
             </button>
           </li>
         ))}
@@ -284,3 +295,5 @@ function RecentCharts({ onPick }: { onPick: (input: BirthParams,method?:Ayanamsa
     </div>
   );
 }
+
+function localStorageAllowed(){try{return localStorage.getItem("charts-private")!=="1"}catch{return true}}
