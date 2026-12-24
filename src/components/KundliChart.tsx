@@ -59,7 +59,10 @@ export interface ChartPoint {
  * Indian sign-based, so each point carries both; charts whose houses don't
  * follow signs (Bhava Chalit, Lal Kitab) pass the sign that house represents.
  */
+export type ChartOrigin = "birth" | "moon" | "maha";
 export default function KundliChart({
+  reference,
+  onReferenceChange,
   ascendantSignIndex: base,
   planets: raw,
   sourceChart,
@@ -76,6 +79,8 @@ export default function KundliChart({
 }: {
   sourceChart?: import("@/lib/astrology/types").KundaliChart;
   chartKey?: import("@/lib/astrology/constants").VargaKey | "transit";
+  reference?: ChartOrigin;
+  onReferenceChange?: (value: ChartOrigin) => void;
   fixedReference?: boolean;
   ascendantSignIndex: number;
   planets: ChartPoint[];
@@ -93,7 +98,9 @@ export default function KundliChart({
   const t = useT();
   const analysis = useAnalysis();
   const hi = locale === "hi";
-  const [origin, setOrigin] = useState("birth");
+  const [localOrigin, setLocalOrigin] = useState<ChartOrigin>("birth");
+  const origin = reference ?? localOrigin;
+  const setOrigin = onReferenceChange ?? setLocalOrigin;
   const moon =
     raw.find((p) => p.planet === "Moon" && p.layer !== "transit") ??
     raw.find((p) => p.planet === "Moon");
@@ -217,26 +224,48 @@ export default function KundliChart({
     <div>
       {canRotate && (moon || maha) && (
         <div className="mb-2 flex flex-wrap items-center justify-center gap-2 text-sm">
-          <select
+          <div
+            className="lagna-options"
+            role="group"
             aria-label={hi ? "लग्न आधार" : "Chart reference"}
-            className="max-w-full rounded-lg border border-border bg-surface px-3 py-2 text-cream"
-            value={anchor ? origin : "birth"}
-            onChange={(e) => setOrigin(e.target.value)}
           >
-            <option value="birth">{hi ? "मूल लग्न" : "Chart Lagna"}</option>
-            <option value="moon" disabled={!moon}>
-              {hi ? "चंद्र लग्न" : "Chandra Lagna"}
-            </option>
-            <option value="maha" disabled={!maha}>
-              {hi ? "महादशा लग्न" : "Mahadasha Lagna"}
-              {maha ? " · " + term(locale, maha.planet) : ""}
-            </option>
-          </select>
-          {anchor && (
-            <span className="text-gold-bright">
-              {hi ? "भाव 1" : "H1"} · {term(locale, SIGNS[ascendantSignIndex])}
-            </span>
-          )}
+            {(["birth", "moon", "maha"] as const).map((id) => {
+              const point = id === "moon" ? moon : id === "maha" ? maha : null;
+              const label =
+                id === "birth"
+                  ? hi
+                    ? "मूल लग्न"
+                    : "Chart Lagna"
+                  : id === "moon"
+                    ? hi
+                      ? "चंद्र लग्न"
+                      : "Chandra Lagna"
+                    : hi
+                      ? "महादशा लग्न"
+                      : "Mahadasha Lagna";
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  data-origin={id}
+                  aria-pressed={(anchor ? origin : "birth") === id}
+                  disabled={id !== "birth" && !point}
+                  onClick={() => setOrigin(id)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <span className="lagna-current" role="status">
+            {hi ? "भाव 1" : "H1"} · {term(locale, SIGNS[ascendantSignIndex])}
+            {maha && (
+              <>
+                {" "}
+                · {hi ? "महादशा" : "Mahadasha"} · {term(locale, maha.planet)}
+              </>
+            )}
+          </span>
           {anchor && (
             <small className="w-full text-center text-muted">
               {hi ? "विवरण मूल भावों से है" : "Reading uses original houses"}

@@ -360,3 +360,129 @@ body dialog.device-library article strong {
     background: var(--color-surface-raised);
   }
 }
+
+/* Native WebKit controls otherwise inherit dark widgets on the light Kundli page. */
+:root[data-theme="light"] .kundli-cinema-page :is(select, input, textarea),
+:root[data-theme="light"] .kundli-rebuilt :is(select, input, textarea) {
+  color-scheme: light !important;
+}
+body .lagna-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  max-width: 32rem;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--color-ink);
+  border: 1px solid var(--color-border);
+}
+body .lagna-options button[data-origin] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 48px;
+  border-radius: 10px;
+  padding: 5px 2px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-cream);
+  touch-action: manipulation;
+}
+body .lagna-options button[aria-pressed="true"] {
+  background: var(--studio-accent, var(--color-gold));
+  color: var(--color-ink);
+}
+body .lagna-options button:disabled {
+  opacity: 0.45;
+}
+.lagna-current {
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-cream);
+}
+@media (max-width: 1023px) {
+  body nav.chart-phone-tabs {
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -6px 22px #031d201a;
+  }
+  body nav.chart-phone-tabs :is(a.dock-home, button) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    gap: 6px;
+    min-width: 0;
+    padding: 3px 0;
+    color: var(--color-cream);
+    font-size: clamp(10px, 2.9vw, 13px);
+    line-height: 1.25;
+    font-weight: 600;
+    border-radius: 13px;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  body nav.chart-phone-tabs button[aria-current="page"] {
+    background: color-mix(
+      in srgb,
+      var(--studio-accent) 14%,
+      var(--color-surface)
+    );
+    color: var(--studio-accent);
+  }
+  body nav.chart-phone-tabs :is(button, a):active {
+    background: var(--color-surface-raised);
+  }
+  body .kundli-cinema-page select:not([multiple]),
+  body .kundli-rebuilt select:not([multiple]) {
+    appearance: none;
+    -webkit-appearance: none;
+    min-height: 46px !important;
+    padding-inline: 10px 26px !important;
+    background-color: var(--color-surface) !important;
+    color: var(--color-cream) !important;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%) !important;
+    background-position:
+      calc(100% - 15px) 51%,
+      calc(100% - 10px) 51% !important;
+    background-size: 5px 5px !important;
+    background-repeat: no-repeat !important;
+  }
+  body .kundli-rebuilt .studio-chart-card > header .expand-chart,
+  body .kundli-rebuilt .studio-chart-card .studio-planet-picks button,
+  body .kundli-rebuilt .studio-chart-workspace :is(button, summary),
+  body .kundli-rebuilt .studio-subnav button {
+    min-height: 44px !important;
+    touch-action: manipulation;
+  }
+  body .kundli-rebuilt .studio-chart-card > header .expand-chart {
+    min-width: 44px;
+  }
+  body .kundli-rebuilt .studio-chart-card > header {
+    flex-wrap: wrap;
+  }
+  body .kundli-rebuilt .studio-chart-card > header .planet-picker {
+    max-width: 112px;
+  }
+  body .kundli-rebuilt :is(button, select, input, summary, a) {
+    scroll-margin-block: 80px;
+  }
+}
+@media (max-width: 360px) {
+  body .lagna-options button[data-origin] {
+    font-size: 12px;
+  }
+  body .kundli-rebuilt .studio-chart-card > header > div:first-child {
+    flex-basis: 100%;
+  }
+}
+#overview-periods { scroll-margin-top: 80px; }

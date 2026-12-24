@@ -15,7 +15,7 @@ import { vargaInfo } from "@/lib/astrology/content";
 import { skyDegreeText } from "@/lib/skyDial";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { term } from "@/lib/i18n/terms";
-import KundliChart from "../KundliChart";
+import KundliChart, {type ChartOrigin} from "../KundliChart";
 import ChartSelectionReading from "./ChartSelectionReading";
 import { useAnalysis } from "./AnalysisContext";
 import { TransitClock, PositionLedger } from "./Observatory";
@@ -57,6 +57,7 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
  const [overviewLens,setOverviewLens]=useState<VargaKey|"transit">("D1");
  const second=a.secondary==="transit"||a.secondary==="D1"?"D9":a.secondary;
  const [showTransit,setShowTransit]=useDeviceStore("kundli-transit-card",false);
+ const [origins,setOrigins]=useState<Partial<Record<VargaKey|"transit",ChartOrigin>>>({});
  const [showOverlay,setShowOverlay]=useState(false);
 
  const lens=transitOnly?"transit":overview?(overviewLens==="transit"?showTransit?"transit":"D1":overviewLens==="D1"?"D1":second):a.primary;
@@ -77,7 +78,9 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
   const overlay=overview&&key==="D1"&&showTransit&&showOverlay;
   const plotted=overlay?[...chart.planets.map(p=>({...p,layer:"natal" as const})),...transitPoints.map(p=>({...p,layer:"transit" as const}))]:points;
   const focused=active||(overlay&&lens==="transit");
-  const chartView=<KundliChart chartKey={key} ascendantSignIndex={key==="transit"||key==="D1"?chart.ascendant.signIndex:division!.ascendant.signIndex} planets={plotted} style={a.style} showLegend={false} onPick={p=>{if(p.kind==="house")choose(p,key);else if(chart.planets.some(n=>n.planet===p.planet))choose({kind:"planet",planet:p.planet as PlanetName},p.layer==="transit"?"transit":key);}} selected={focused?(overlay&&pick.kind==="planet"?{...pick,layer:lens==="transit"?"transit":"natal"}:pick):null} relationships={linesVisible&&focused?(selectedDetail?chartRelationships(selectedDetail):transitRelations):undefined} ariaLabel={`${key} interactive chart. Select a planet or house.`}/>;
+  const origin=origins[key]??"birth";
+  const firstHouse=origin==="birth"?1:points.find(p=>p.planet===(origin==="moon"?"Moon":a.mahaLord))?.house??1;
+  const chartView=<KundliChart reference={origin} onReferenceChange={value=>setOrigins(prev=>({...prev,[key]:value}))} chartKey={key} ascendantSignIndex={key==="transit"||key==="D1"?chart.ascendant.signIndex:division!.ascendant.signIndex} planets={plotted} style={a.style} showLegend={false} onPick={p=>{if(p.kind==="house")choose(p,key);else if(chart.planets.some(n=>n.planet===p.planet))choose({kind:"planet",planet:p.planet as PlanetName},p.layer==="transit"?"transit":key);}} selected={focused?(overlay&&pick.kind==="planet"?{...pick,layer:lens==="transit"?"transit":"natal"}:pick):null} relationships={linesVisible&&focused?(selectedDetail?chartRelationships(selectedDetail):transitRelations):undefined} ariaLabel={`${key} interactive chart. Select a planet or house.`}/>;
   return <article data-active={active} className={`studio-chart-card ${key==="transit"?"studio-transit-card":""}`} key={key}><header><div><span>{hi?(key==="transit"?"जन्म भावों पर गोचर":key==="D1"?"जन्म कुंडली":"वर्ग कुंडली"):key==="transit"?"Moving sky / natal houses":key==="D1"?"Your foundation":"Divisional chart"}</span><h3>{key==="transit"?(hi?"गोचर":"Transits"):`${key} · ${vargaInfo(key,locale).title}`}</h3></div><select className="planet-picker" aria-label={(hi?"ग्रह चुनें":"Select planet")+" · "+key}
     value={active&&pick.kind==="planet"?pick.planet:""}
     onChange={event=>choose({kind:"planet",planet:event.target.value as PlanetName},key)}>
@@ -91,7 +94,7 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
       <ChartSelectionReading chart={chart} lens={lens} pick={pick} mode={mode} id="expanded-chart-guide"/>
     </div>
   </ExpandedChart>
-  </header>{key==="transit"&&!overview&&<TransitClock/>}<div className="studio-card-metrics"><span>{points.length} {hi?"ग्रह":"grahas"}</span><span>{new Set(points.map(p=>p.house)).size} {hi?"भावों में ग्रह":"occupied houses"}</span><span>{hi?(key==="transit"?"जन्म भाव":"लग्न "+term(locale,key==="D1"?chart.ascendant.sign:division!.ascendant.sign)):key==="transit"?"Natal-house reference":`Lagna ${key==="D1"?chart.ascendant.sign:division!.ascendant.sign}`}</span></div>{chartView}<div className="studio-planet-picks" role="group" aria-label={`Select a planet in ${key}`}>{points.map(p=><button type="button" key={p.planet} aria-pressed={active&&pick.kind==="planet"&&pick.planet===p.planet} onClick={()=>choose({kind:"planet",planet:p.planet},key)}>{term(locale,p.planet)} <small>H{p.house}</small></button>)}</div>{active && selectedDetail && <button type="button" className="placement-jump" onClick={() => {
+  </header>{key==="transit"&&!overview&&<TransitClock/>}<div className="studio-card-metrics"><span>{points.length} {hi?"ग्रह":"grahas"}</span><span>{new Set(points.map(p=>p.house)).size} {hi?"भावों में ग्रह":"occupied houses"}</span><span>{hi?(key==="transit"?"जन्म भाव":"लग्न "+term(locale,key==="D1"?chart.ascendant.sign:division!.ascendant.sign)):key==="transit"?"Natal-house reference":`Lagna ${key==="D1"?chart.ascendant.sign:division!.ascendant.sign}`}</span></div>{chartView}<div className="studio-planet-picks" role="group" aria-label={`Select a planet in ${key}`}>{points.map(p=><button type="button" key={p.planet} aria-pressed={active&&pick.kind==="planet"&&pick.planet===p.planet} onClick={()=>choose({kind:"planet",planet:p.planet},key)}>{term(locale,p.planet)} <small>H{(p.house-firstHouse+12)%12+1}</small></button>)}</div>{active && selectedDetail && <button type="button" className="placement-jump" onClick={() => {
     inspector.current?.focus({preventScroll:true});
     inspector.current?.scrollIntoView({block:"start"});
   }}>
@@ -121,7 +124,7 @@ export function StudioCharts({chart,mode,overview=false,transitOnly=false,onOpen
    </label>
    {showTransit && <button type="button" aria-pressed={showOverlay} onClick={()=>setShowOverlay(!showOverlay)}>{hi?"D1 पर गोचर":"Overlay on D1"}</button>}
    {showTransit&&showOverlay&&<span>● {hi?"जन्म":"Natal"}　<em>◇ {hi?"गोचर":"Transit"}</em></span>}
-   {!showTransit&&<button className="period-jump" type="button" onClick={()=>document.getElementById("overview-periods")?.focus()}>{hi?"दशा":"Vimshottari dasha"} ↓</button>}
+   {!showTransit&&<button className="period-jump" type="button" onClick={()=>{const target=document.getElementById("overview-periods");target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"})}}>{hi?"दशा":"Vimshottari dasha"} ↓</button>}
    <TransitClock context={showTransit?"transit":"reading"}/>
  </div>}{!overview&&!transitOnly&&<ChartRail className="studio-varga-tabs" label={hi?"वर्ग कुंडली चुनें":"Choose divisional chart"}>{VARGA_KEYS.map(key=><button key={key} type="button" aria-pressed={a.primary===key} title={vargaInfo(key,locale).blurb} onClick={()=>{a.update({primary:key});const url=new URL(window.location.href);url.searchParams.set("tab",key==="D1"?"rasi":key==="D9"?"navamsa":"vargas");window.history.replaceState(null,"",url);}}>{key}<small>{vargaInfo(key,locale).title}</small></button>)}</ChartRail>}
  {(overview||(!transitOnly&&a.primary==="D1"))&&<HouseShift chart={chart}/>}<div className="studio-chart-inspection"><div className="studio-chart-cards">{cards.map(draw)}{overview&&!showTransit&&<OverviewDasha chart={chart} onOpen={onOpenDashas}/>}</div><div className="studio-chart-aside"><aside className="studio-inspector" ref={inspector} tabIndex={-1}>

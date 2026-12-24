@@ -1,4 +1,5 @@
 "use client";
+import MobileHomeLink from "../MobileHomeLink";
 import DeviceLibrary from "../DeviceLibrary";
 import { createPortal } from "react-dom";
 import { useDeviceStore } from "@/lib/useDeviceStore";
@@ -431,6 +432,12 @@ export default function ObservatoryNavigation({
             className="chart-phone-tabs"
             aria-label={hi ? "त्वरित पहुँच" : "Chart shortcuts"}
           >
+            <MobileHomeLink href={hi?"/hi":"/"} className="dock-home">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/>
+              </svg>
+              {hi?"होम":"Home"}
+            </MobileHomeLink>
             {groups.slice(0, 4).map((group, i) => (
               <button
                 key={group.slug}
@@ -439,7 +446,7 @@ export default function ObservatoryNavigation({
                 aria-current={active === group ? "page" : undefined}
               >
                 <SectionIcon index={i} />
-                {hi ? group.hi : group.label}
+                {hi ? ["सार","कुंडली","दशा","गोचर"][i] : group.label}
               </button>
             ))}
             <button
@@ -447,7 +454,7 @@ export default function ObservatoryNavigation({
               aria-haspopup="dialog"
               onClick={() => library.current?.showModal()}
             >
-              <SectionIcon index={4} />
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
               {hi ? "उपकरण" : "Tools"}
             </button>
           </nav>,

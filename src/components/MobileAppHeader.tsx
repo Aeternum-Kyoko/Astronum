@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import MobileHomeLink from "./MobileHomeLink";
 import { usePathname, useRouter } from "next/navigation";
 import { addTransitionType, startTransition, useEffect } from "react";
 import type { Locale } from "@/lib/i18n/locale";
@@ -43,8 +44,8 @@ export default function MobileAppHeader({ locale }: { locale: Locale }) {
     {!nav.root ? <button type="button" className="mobile-header-back" aria-label={hi ? "वापस" : "Back"} onClick={() => startTransition(() => {
       addTransitionType("nav-back");
       if (window.history.length > 1) router.back(); else router.push(localizeHref(locale, "/"));
-    })}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 5-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button> : <Link className="mobile-header-brand" href={localizeHref(locale,"/")} aria-label="Astronum" transitionTypes={["tab"]}><MoonMark /></Link>}
-    <Link href={localizeHref(locale,"/")} className="mobile-header-title" aria-label={hi ? "Astronum मुख्य पृष्ठ" : "Astronum home"}><span>Astronum</span><small>{nav.tab === "home" ? (hi ? "आपका दैनिक ज्योतिष" : "Your daily astrology") : (hi ? nav.titleHi : nav.title)}</small></Link>
+    })}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 5-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button> : <MobileHomeLink className="mobile-header-brand" href={localizeHref(locale,"/")} aria-label="Astronum"><MoonMark /></MobileHomeLink>}
+    <MobileHomeLink href={localizeHref(locale,"/")} className="mobile-header-title" aria-label={hi ? "Astronum मुख्य पृष्ठ" : "Astronum home"}><span>Astronum</span><small>{nav.tab === "home" ? (hi ? "आपका दैनिक ज्योतिष" : "Your daily astrology") : (hi ? nav.titleHi : nav.title)}</small></MobileHomeLink>
     <ThemeToggle className="mobile-header-theme" />
     <Link href="/account" className="mobile-header-account" aria-label={hi ? "मेरी कुंडलियाँ और खाता" : "My charts and account"} transitionTypes={["nav-forward"]}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.6" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg></Link>
   </header>;
