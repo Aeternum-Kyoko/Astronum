@@ -30,10 +30,6 @@ export default function Header({ locale }: { locale: Locale }) {
   const plainPath0 = hi
     ? pathname?.replace(/^\/hi(?=\/|$)/, "") || "/"
     : pathname;
-  // The tab bar's destinations are top-level screens; everywhere else gets a back button on phones.
-  const isRootPath = ["/", "/kundali", "/horoscope", "/panchang"].includes(
-    plainPath0 ?? "/",
-  );
   function goBack() {
     startTransition(() => {
       addTransitionType("nav-back");
@@ -96,13 +92,13 @@ export default function Header({ locale }: { locale: Locale }) {
     >
       <div className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5">
         <div className="flex items-center gap-1">
-          {!isRootPath && (
+          {plainPath0 !== "/" && (
             <button
               type="button"
               onClick={goBack}
               data-haptic="light"
               aria-label={hi ? "वापस" : "Back"}
-              className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-cream active:bg-surface lg:hidden"
+              className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-cream hover:bg-surface active:bg-surface"
             >
               <svg
                 width="11"

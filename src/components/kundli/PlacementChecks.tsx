@@ -12,8 +12,8 @@ export function PlacementChecks({ chart }: { chart: KundaliChart }) {
     hi = locale === "hi";
   const n = (s: string) => term(locale, s);
   const { rows, lagna, exchanges } = placementChecks(chart);
-  const matches = rows.filter((r) => r.same).map((r) => n(r.p.planet));
-  if (lagna) matches.unshift(hi ? "लग्न" : "Lagna");
+  const matches = rows.filter((r) => r.same).map((r) => n(r.p.planet) + " (" + n(r.p.sign) + ")");
+  if (lagna) matches.unshift((hi ? "लग्न" : "Lagna") + " (" + n(chart.ascendant.sign) + ")");
   const none = hi ? "कोई नहीं" : "None";
   const groups = [
     [

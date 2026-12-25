@@ -107,7 +107,7 @@ export default function KundliChart({
   const maha =
     raw.find((p) => p.planet === analysis?.mahaLord && p.layer !== "transit") ??
     raw.find((p) => p.planet === analysis?.mahaLord);
-  const canRotate = !!analysis && !fixedReference;
+  const canRotate = !!analysis && chartKey === "D1" && !fixedReference;
   const anchor = canRotate
     ? origin === "moon"
       ? moon

@@ -41,7 +41,7 @@ export default function MobileAppHeader({ locale }: { locale: Locale }) {
   }, []);
   if (pathname.startsWith("/admin")) return null;
   return <header className="mobile-app-header print:hidden">
-    {!nav.root ? <button type="button" className="mobile-header-back" aria-label={hi ? "वापस" : "Back"} onClick={() => startTransition(() => {
+    {nav.path !== "/" ? <button type="button" className="mobile-header-back" aria-label={hi ? "वापस" : "Back"} onClick={() => startTransition(() => {
       addTransitionType("nav-back");
       if (window.history.length > 1) router.back(); else router.push(localizeHref(locale, "/"));
     })}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 5-7 7 7 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button> : <MobileHomeLink className="mobile-header-brand" href={localizeHref(locale,"/")} aria-label="Astronum"><MoonMark /></MobileHomeLink>}

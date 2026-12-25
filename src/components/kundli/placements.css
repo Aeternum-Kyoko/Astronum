@@ -136,3 +136,11 @@
   background: var(--color-surface);
   font-size: 16px;
 }
+
+.studio-chart-card .varga-match-key {
+  font-size: .9rem;
+  text-align: center;
+  color: var(--studio-accent);
+  margin: 6px 0 10px;
+  overflow-wrap: anywhere;
+}

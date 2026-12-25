@@ -435,7 +435,7 @@ function KundaliWorkspace({
       });
     if (t === "Compare Charts") analysis.update({ compare: true });
     const slug = Object.keys(TAB_SLUGS).find((k) => TAB_SLUGS[k] === t);
-    if (history && slug) {
+    if (history && slug && t !== tab) {
       const url = new URL(window.location.href);
       url.searchParams.set("tab", slug);
       window.history.pushState(null, "", url);
