@@ -7,6 +7,7 @@ import {
   cancellations,
   degreeChecks,
   houseRoles,
+  marakaEvidence,
   timingLinks,
   wars,
 } from "@/lib/astrology/manualChecks";
@@ -165,22 +166,51 @@ export function ManualChecks({ chart }: { chart: KundaliChart }) {
       </div>,
     ],
     [
-      L("Badhaka & Maraka", "बाधक और मारक"),
-      L("Badhaka", "बाधक") +
-        " · " +
-        n(roles.obstructor) +
-        " · H" +
-        roles.badhaka,
+      L("Maraka, Badhakesh & Bhavesh", "मारक, बाधकेश और भावेश"),
+      "H2 · " + n(roles.maraka[0]) + " / H7 · " + n(roles.maraka[1]),
       <div key="roles">
         <p>
           {L(
-            "Badhaka uses H11 for movable, H9 for fixed and H7 for dual ascendants. Maraka identifies the second and seventh lords only. These labels do not predict lifespan.",
-            "चर लग्न में भाव 11, स्थिर में 9 और द्विस्वभाव में 7 बाधक है। मारक केवल दूसरे और सातवें भाव के स्वामी हैं। ये आयु का अनुमान नहीं हैं।",
+            "Maraka lords rule D1 houses 2 and 7. Occupants and planets sharing a sign with a lord are shown for review. These contacts alone do not establish Maraka status or predict lifespan.",
+            "D1 के दूसरे और सातवें भाव के स्वामी मारक हैं। इनमें स्थित और स्वामी के साथ एक ही राशि में बैठे ग्रह अलग दिखाए हैं। केवल इस संबंध से मारकत्व या आयु तय नहीं होती।",
           )}
         </p>
-        {roles.maraka.map((p, i) => (
-          <article key={i}>
-            {L("Maraka", "मारक")} · H{i ? 7 : 2} · {n(p)}
+        {marakaEvidence(asc, planets).map((r) => (
+          <article key={r.house}>
+            <b>
+              H{r.house} · {n(r.sign)} · {L("Maraka lord", "मारकेश")} {n(r.lord)}
+            </b>
+            <span>
+              {L("Occupants", "स्थित ग्रह")} ·{" "}
+              {r.occupants.map((p) => n(p.planet)).join(", ") || none}
+            </span>
+            <span>
+              {L("With", "साथ में")} {n(r.lord)} ·{" "}
+              {r.companions.map((p) => n(p.planet)).join(", ") || none}
+            </span>
+          </article>
+        ))}
+        <article>
+          <b>
+            {L("Badhakesh", "बाधकेश")} · H{roles.badhaka} · {n(roles.obstructor)}
+          </b>
+          {L(
+            "Movable ascendants use H11, fixed H9 and dual H7.",
+            "चर लग्न का बाधक भाव 11, स्थिर का 9 और द्विस्वभाव का 7 है।",
+          )}
+        </article>
+        <p>
+          {L(
+            "Bhavesh is the D1 sign lord of each house. The final number shows where that lord sits in D1.",
+            "भावेश D1 में भाव की राशि का स्वामी है। अंतिम संख्या उस स्वामी का जन्म भाव है।",
+          )}
+        </p>
+        {roles.rulers.map((r) => (
+          <article key={"lord" + r.house}>
+            H{r.house} · {n(r.sign)}
+            <b>
+              {n(r.lord)} → H{planets.find((p) => p.planet === r.lord)?.house}
+            </b>
           </article>
         ))}
       </div>,

@@ -156,7 +156,7 @@ function OverviewDasha({ chart, onOpen }: { chart: KundaliChart; onOpen?: () => 
 }
 
 import {Upcoming} from "./SkyAgenda";
-import {HouseShift} from "./DeskActions";
+import HouseShift from "./HouseShift";
 import {PlacementChecks} from "./PlacementChecks";
 import HouseCompass from "./HouseCompass";
 export function StudioOverview({chart,go,mode}:{chart:KundaliChart;go:(s:string)=>void;mode:"user"|"astrologer"}) {

@@ -316,34 +316,3 @@ export function DeskActions({
     </>
   );
 }
-export function HouseShift({ chart }: { chart: KundaliChart }) {
-  const a = useAnalysis()!;
-  const hi = useLocale() === "hi";
-  if (a.houseView !== "sripati") return null;
-  const rows = chart.planets.map((p) => ({
-    ...p,
-    bhava: chart.chalitHouses.find((h) => h.planet === p.planet)?.house,
-  }));
-  return (
-    <section className="house-shift">
-      <strong>{hi ? "श्रीपति · भाव चलित" : "Sripati · Bhava Chalit"}</strong>
-      <p>
-        {hi
-          ? "पूर्ण राशि → श्रीपति · राशि वही रहती है। बदले हुए भावों की संख्या"
-          : "Whole sign → Sripati house"}{" "}
-        · {rows.filter((p) => p.bhava !== p.house).length}{" "}
-        {hi ? "" : "placements change. Zodiac signs stay fixed."}
-      </p>
-      <div>
-        {rows.map((p) => (
-          <span key={p.planet} data-moved={p.house !== p.bhava}>
-            {hi ? hindiTerm(p.planet) : p.planet}
-            <b>
-              H{p.house} → H{p.bhava}
-            </b>
-          </span>
-        ))}
-      </div>
-    </section>
-  );
-}

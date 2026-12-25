@@ -50,6 +50,7 @@ export default function NorthIndianChart({
   selected,
   relationships,
   glyphs = false,
+  houseLabels = false,
   locale = "en",
   ariaLabel,
 }: {
@@ -61,6 +62,7 @@ export default function NorthIndianChart({
   relationships?: ChartRelationships | null;
   /** Planet symbols (☉ ☽ ♂…) instead of two-letter names. */
   glyphs?: boolean;
+  houseLabels?: boolean;
   locale?: Locale;
   ariaLabel?: string;
 }) {
@@ -152,8 +154,8 @@ export default function NorthIndianChart({
                   }
                 : {})}
             />
-            <text x={sx} y={sy} textAnchor="middle" dominantBaseline="middle" fontSize="12" fontWeight="600" fill="var(--color-muted)" opacity="1" className="chart-fade" style={{ fontVariantNumeric: "tabular-nums" }}>
-              {signNumber}
+            <text x={sx} y={sy} textAnchor="middle" dominantBaseline="middle" fontSize="12" fontWeight="600" fill="var(--color-muted)" opacity="1" className="chart-fade" pointerEvents="none" style={{ fontVariantNumeric: "tabular-nums" }}>
+              {houseLabels ? (hi ? "भा" : "H")+houseNumber : signNumber}
             </text>
             {occupants.map((p, idx) => {
               const marks = p.markers ?? (p.retrograde ? "R" : "");

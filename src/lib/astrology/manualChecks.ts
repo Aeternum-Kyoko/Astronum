@@ -1,4 +1,4 @@
-import { SIGN_LORDS, type PlanetName } from "./constants";
+import { SIGNS, SIGN_LORDS, type PlanetName } from "./constants";
 import { EXALTATION_SIGN, getDignity } from "./dignity";
 import type { CurrentTransit } from "./transits";
 import type { PlanetPlacement } from "./types";
@@ -65,6 +65,7 @@ export function houseRoles(asc: number) {
   const rulers = Array.from({ length: 12 }, (_, i) => ({
     house: i + 1,
     lord: lord(i + 1),
+    sign: SIGNS[(asc + i) % 12],
   }));
   return {
     badhaka,
@@ -118,4 +119,19 @@ export function timingLinks(
         Number(!!b.running.length && !!b.contacts.length) -
         Number(!!a.running.length && !!a.contacts.length),
     );
+}
+
+// Whole-sign lordship always uses the natal ascendant, even in Chalit view.
+export function marakaEvidence(asc: number, planets: readonly Spot[]) {
+  const { rulers } = houseRoles(asc);
+  return rulers
+    .filter((r) => r.house === 2 || r.house === 7)
+    .map((r) => {
+      const lordPosition = planets.find((p) => p.planet === r.lord);
+      const occupants = planets.filter((p) => SIGNS[p.signIndex] === r.sign);
+      const companions = planets.filter(
+        (p) => p.planet !== r.lord && p.signIndex === lordPosition?.signIndex,
+      );
+      return { ...r, occupants, companions };
+    });
 }
